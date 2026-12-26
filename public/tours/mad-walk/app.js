@@ -29,7 +29,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 48, 32), new THREE.Sha
   float h(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.71)))*43758.54);}
   void main(){vec3 n=normalize(d);float y=max(n.y,0.);float s=max(dot(n,sun),0.);
   vec3 c=mix(hor,top,pow(y,.48));c+=sunCol*(pow(s,6.)*.22+pow(s,60.)*.35)*(1.-night);c+=sunCol*smoothstep(.9996,.9998,s)*6.*(1.-night);
-  c+=vec3(.8)*step(.9985,h(floor(n*260.)))*night*smoothstep(.05,.4,y);
+  vec3 q=n*420.;c+=vec3(.75)*step(.9985,h(floor(q)))*smoothstep(.42,.08,length(fract(q)-.5))*night*smoothstep(.05,.4,y);
   gl_FragColor=vec4(c,1.);${tone}}` }));
 scene.add(sky);
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(4200, 8400), new THREE.ShaderMaterial({ uniforms: U,
@@ -262,7 +262,7 @@ function step(dt) {
 /* Loop: draws only when something changes, plus a slow sea */
 function resize() {
   const w = innerWidth, h = innerHeight; gl.setPixelRatio(Math.min(devicePixelRatio, small.matches ? 1.75 : 2)); gl.setSize(w, h, false); cam.aspect = w / h;
-  if (S.open) { cam.clearViewOffset(); poke(); return; }
+  if (S.open) { S.fit?.(); cam.clearViewOffset(); poke(); return; }
   const r = panel.getBoundingClientRect(); small.matches ? cam.setViewOffset(w, h, 0, Math.min(r.height, h * .5) * .5, w, h) : cam.setViewOffset(w, h, S.mode === 'inside' ? 0 : 165, 0, w, h); cam.updateProjectionMatrix(); poke();
 }
 addEventListener('resize', resize);
@@ -298,7 +298,7 @@ refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 60000); docum
 
 flat.setStyle(S.style); dress(); draw(); towerView(false); fromHash();
 if (document.documentElement.classList.contains('opening')) {
-  S.dress = dress; S.stop = () => { tween = null; S.last = null; orb.enabled = false; }; orb.enabled = false;
+  S.dress = dress; S.settle = () => { S.mode = 'tower'; dress(); draw(); towerView(false); $('#hint').style.opacity = 1; }; S.stop = () => { tween = null; S.last = null; orb.enabled = false; }; orb.enabled = false;
   const { open } = await import('./opening.js');
   S.film = await open({ S, scene, cam, levels, roof, glow, light, go, resize, poke, floorY, N, flats: P.flats, calm, small, notice: esc(P.notice) }); dress(); S.tick(performance.now()); sky.position.copy(cam.position);
 }

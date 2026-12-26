@@ -84,7 +84,7 @@ export function Navbar() {
             ? `fixed top-0 left-0 right-0 z-50 w-full transition-all ${
                 scrolled
                   ? 'bg-[#060608]/90 backdrop-blur-2xl border-b border-white/[0.08]'
-                  : 'bg-transparent border-b border-transparent'
+                  : 'bg-gradient-to-b from-[#050508]/75 via-[#050508]/40 to-transparent'
               }`
             : 'sticky top-0 z-50 w-full bg-[#060608]/90 backdrop-blur-2xl border-b border-white/[0.08] transition-all'
         }
@@ -100,7 +100,7 @@ export function Navbar() {
             {/* Location Selector Pill */}
             <button
               onClick={openLocationSheet}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 hover:text-white text-[11px] sm:text-xs font-semibold flex items-center space-x-1 sm:space-x-1.5 transition-all shadow-sm active:scale-95 group min-h-[36px]"
+              className="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-black/35 hover:bg-black/55 border border-white/20 text-white hover:text-white text-[11px] sm:text-xs font-semibold flex items-center space-x-1 sm:space-x-1.5 transition-all shadow-sm active:scale-95 group min-h-[36px]"
             >
               <MapPin className="w-3.5 h-3.5 text-sky-400 group-hover:scale-110 transition-transform shrink-0" />
               <span className="truncate max-w-[85px] sm:max-w-[160px]">
@@ -111,7 +111,7 @@ export function Navbar() {
             {isHome && (
               <a
                 href="#mad-walk"
-                className="text-xs font-semibold text-white hover:text-sky-200 transition px-3 py-1.5 rounded-full hover:bg-white/[0.08] hidden sm:inline-flex items-center"
+                className="text-xs font-semibold text-white hover:text-sky-200 transition px-3 py-1.5 rounded-full hover:bg-white/[0.08] hidden lg:inline-flex items-center"
               >
                 MAD Walk
               </a>
@@ -120,7 +120,7 @@ export function Navbar() {
             {/* 360 Listings Nav Link (desktop) */}
             <Link
               href="/search"
-              className="text-xs font-semibold text-slate-300 hover:text-white transition flex items-center space-x-1.5 px-3 py-1.5 rounded-full hover:bg-white/[0.06] hidden md:flex"
+              className="text-xs font-semibold text-white hover:text-sky-200 transition items-center space-x-1.5 px-3 py-1.5 rounded-full hover:bg-white/[0.08] hidden lg:flex"
             >
               <Compass className="w-4 h-4 text-sky-400 animate-spin-slow" />
               <span>360° Listings</span>
@@ -129,7 +129,7 @@ export function Navbar() {
             {/* Shoot My Property CTA (tablet/desktop) */}
             <Link
               href="/owner/submit-property"
-              className="hidden sm:flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-amber-300 hover:text-amber-200 text-xs font-bold transition shadow-sm"
+              className="hidden sm:flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-black/45 hover:bg-black/60 border border-amber-400/50 text-amber-300 hover:text-amber-200 text-xs font-bold transition shadow-sm"
             >
               <Camera className="w-3.5 h-3.5 text-amber-400" />
               <span>Shoot My Property</span>
