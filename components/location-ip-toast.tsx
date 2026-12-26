@@ -1,18 +1,20 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { useLocation } from '@/lib/location-context';
 import { MapPin, X, Navigation, Loader2 } from 'lucide-react';
 
 export function LocationIpToast() {
   const { city, setLocation } = useLocation();
+  const isHome = usePathname() === '/'; // never cover the MAD Walk opening
   const [showPrompt, setShowPrompt] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
   useEffect(() => {
     // If user already picked a city, do not prompt
-    if (city) return;
+    if (city || isHome) return;
 
     // Check if dismissed previously in session
     const hasDismissed = sessionStorage.getItem('dismissed_location_prompt');
@@ -21,9 +23,9 @@ export function LocationIpToast() {
     // Wait a brief moment before showing the prompt so it feels intentional
     const timer = setTimeout(() => setShowPrompt(true), 2500);
     return () => clearTimeout(timer);
-  }, [city]);
+  }, [city, isHome]);
 
-  if (!showPrompt || city) return null;
+  if (!showPrompt || city || isHome) return null;
 
   const handleDismiss = () => {
     setShowPrompt(false);

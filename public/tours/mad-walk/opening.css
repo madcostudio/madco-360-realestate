@@ -1,0 +1,29 @@
+@font-face{font-family:Anton;src:url(vendor/anton-latin-400-normal.woff2) format('woff2');font-display:swap}
+#open,#shut{display:none}
+.opening body{background:#050508}
+.opening header,.opening #panel,.opening #sun,.opening #hint,.opening #back,.opening #tip{display:none!important}
+.opening canvas{touch-action:pan-y;cursor:default}
+.opening #load{background:#050508}.opening #load *{visibility:hidden}
+.opening #open{display:block;position:fixed;inset:0;pointer-events:none;color:#fff;background:linear-gradient(0deg,#050508f0,#050508a6 16%,#05050800 38%)}
+#open .copy{position:absolute;left:clamp(20px,4vw,64px);right:clamp(20px,4vw,64px);bottom:clamp(64px,9vh,96px);display:flex;align-items:end;justify-content:space-between;gap:24px 48px;flex-wrap:wrap}
+#open h1{font:400 clamp(30px,3.6vw,58px)/1.06 Anton,Impact,sans-serif;letter-spacing:.002em;max-width:17em;text-wrap:balance}
+#open .acts{display:flex;gap:12px;align-items:center}
+#open .enter,#open .homes{pointer-events:auto;min-height:56px;padding:0 28px;border-radius:10px;font-size:18px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff;transition:transform .25s cubic-bezier(.2,.9,.3,1),background .2s}
+#open .enter{background:#d81e0b}#open .enter:hover{background:#b81707;transform:translateY(-2px)}
+#open .homes{background:#050508a6}#open .homes:hover{background:#050508}
+#open .enter:active,#open .homes:active{transform:scale(.97)}
+#open .concept{position:absolute;left:clamp(20px,4vw,64px);right:20px;bottom:clamp(18px,3vh,30px);font-size:14px;color:#ffffffd9}
+#open h1,#open .acts{opacity:0;transform:translateY(28px)}
+.open-ready #open h1,.open-ready #open .acts{opacity:1;transform:none;transition:opacity .7s,transform .9s cubic-bezier(.16,1,.3,1)}
+.open-ready #open .acts{transition-delay:.12s}
+.walking #shut{display:inline-flex;align-items:center;top:auto;bottom:108px;left:24px}
+@media(max-width:760px){
+#open .copy{display:grid;gap:18px;bottom:88px}
+#open .acts{display:grid;grid-template-columns:1fr 1fr}
+#open .enter,#open .homes{padding:0 12px}
+#open h1{font-size:clamp(28px,8.4vw,40px)}
+#open .concept{font-size:13px;line-height:1.35}
+.walking #shut{top:14px;left:16px;bottom:auto}
+.walking header{display:none}
+}
+@media(prefers-reduced-motion:reduce){#open h1,#open .acts{transition:none!important;opacity:1;transform:none}}

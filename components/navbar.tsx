@@ -9,7 +9,7 @@ import { LocationSheet } from '@/components/location-sheet';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import type { UserProfile } from '@/lib/auth';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { EstatesLogo } from '@/components/estates-logo';
 
 export function Navbar() {
@@ -18,6 +18,16 @@ export function Navbar() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const { city, locality, openLocationSheet } = useLocation();
   const router = useRouter();
+  const pathname = usePathname();
+  const isHome = pathname === '/';
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -68,7 +78,17 @@ export function Navbar() {
   return (
     <>
       {/* ── Cinematic Dark Glassmorphic Navbar ── */}
-      <header className="sticky top-0 z-50 w-full bg-[#060608]/85 backdrop-blur-2xl border-b border-white/[0.08] transition-all">
+      <header
+        className={
+          isHome
+            ? `fixed top-0 left-0 right-0 z-50 w-full transition-all ${
+                scrolled
+                  ? 'bg-[#060608]/90 backdrop-blur-2xl border-b border-white/[0.08]'
+                  : 'bg-transparent border-b border-transparent'
+              }`
+            : 'sticky top-0 z-50 w-full bg-[#060608]/90 backdrop-blur-2xl border-b border-white/[0.08] transition-all'
+        }
+      >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
           {/* Brand Logo for estates.madco.in */}
           <Link href="/" className="flex items-center group transition-transform duration-200 hover:scale-[1.02] shrink-0">
@@ -87,6 +107,15 @@ export function Navbar() {
                 {city ? `${locality ? `${locality}, ` : ''}${city}` : 'All Cities'}
               </span>
             </button>
+
+            {isHome && (
+              <a
+                href="#mad-walk"
+                className="text-xs font-semibold text-white hover:text-sky-200 transition px-3 py-1.5 rounded-full hover:bg-white/[0.08] hidden sm:inline-flex items-center"
+              >
+                MAD Walk
+              </a>
+            )}
 
             {/* 360 Listings Nav Link (desktop) */}
             <Link

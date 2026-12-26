@@ -1,16 +1,23 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export function CinematicLoader() {
+  const pathname = usePathname();
   const [progress, setProgress] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [isCompletelyDone, setIsCompletelyDone] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
-  const startTime = useRef(Date.now());
 
   useEffect(() => {
+    if (pathname === '/') {
+      setIsCompletelyDone(true);
+      setHasPlayed(true);
+      return;
+    }
+
     // Check sessionStorage — only play once per session
     try {
       if (sessionStorage.getItem('madco:loader-played') === '1') {
@@ -20,11 +27,12 @@ export function CinematicLoader() {
       }
     } catch {}
 
+    const startTime = Date.now();
     const duration = 2000; // 2.0s loader count
     let raf: number;
 
     const tick = () => {
-      const elapsed = Date.now() - startTime.current;
+      const elapsed = Date.now() - startTime;
       const pct = Math.min(elapsed / duration, 1);
       // Eased progress (cubic ease-out)
       const eased = 1 - Math.pow(1 - pct, 3);
@@ -51,7 +59,7 @@ export function CinematicLoader() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  if (hasPlayed || isCompletelyDone) return null;
+  if (pathname === '/' || hasPlayed || isCompletelyDone) return null;
 
   return (
     <div className="fixed inset-0 z-[99999] pointer-events-none overflow-hidden select-none">

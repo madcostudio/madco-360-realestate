@@ -1,59 +1,28 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { ShowreelDemoSection } from '@/components/showreel-demo-section';
 import { WhyMadcoSection } from '@/components/why-madco-section';
 import { MangaloreNeighborhoodsSection } from '@/components/mangalore-neighborhoods-section';
 import { OwnerCtaBand } from '@/components/owner-cta-band';
 import { getFeaturedProperties } from '@/lib/supabase/queries';
-import { Compass, ArrowRight, MapPin, Sparkles, ShieldCheck } from 'lucide-react';
+import { Compass, ArrowRight } from 'lucide-react';
 import { PropertyCard } from '@/components/property-card';
-import { AnimatedHeroContent } from '@/components/animated-hero-content';
-import { InteractiveMeshBackground } from '@/components/interactive-mesh-background';
+import { MadWalkOpening } from '@/components/mad-walk-opening';
 import { ScrollRevealWrapper } from '@/components/scroll-reveal-wrapper';
-
-import { createClient as createBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
 export const revalidate = 0;
 
 export default async function HomePage() {
   const featuredProperties = await getFeaturedProperties();
 
-  let heroHeading = 'Walk through your next home before you ever step inside.';
-  let heroSubcopy = 'Explore 100% verified luxury apartments, villas, and independent homes with spherical room-to-room 360° virtual walkthroughs shot in-person by Mad.co Studio.';
-
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = createBrowserClient();
-      const { data: heroContent } = await supabase
-        .from('site_content')
-        .select('value')
-        .eq('key', 'hero_section')
-        .single();
-
-      if (heroContent?.value?.heading && !heroContent.value.heading.toLowerCase().includes('walk through luxury homes')) {
-        heroHeading = heroContent.value.heading;
-      }
-      if (heroContent?.value?.subcopy) heroSubcopy = heroContent.value.subcopy;
-    } catch (err) {
-      console.warn('Could not fetch hero_section from site_content:', err);
-    }
-  }
-
   return (
     <main className="min-h-screen relative overflow-x-hidden">
-      {/* ── Spectacular WebGL 360 Aurora Background ── */}
-      <InteractiveMeshBackground />
+      <h1 className="sr-only">Walk through your next home before you visit it</h1>
 
-      {/* ── 1. HERO — Full-screen dark cinematic with pinned unroll track ── */}
-      <section className="relative z-10">
-        <AnimatedHeroContent heroHeading={heroHeading} heroSubcopy={heroSubcopy} />
-      </section>
+      {/* ── 1. MAD WALK OPENING — Full-screen 3D opening ── */}
+      <MadWalkOpening />
 
-      {/* ── 2. SHOWREEL / 360° DEMO — Dark-to-light transition ── */}
-      <ShowreelDemoSection />
-
-      {/* ── 3. FEATURED PROPERTIES GRID — Light section with scroll reveals ── */}
-      <section className="relative z-10 bg-ink-950 py-16 sm:py-24 px-4 sm:px-12">
+      {/* ── 2. FEATURED PROPERTIES GRID — Real homes straight after the opening ── */}
+      <section id="homes" className="relative z-10 bg-ink-950 py-16 sm:py-24 px-4 sm:px-12">
         <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12">
           <ScrollRevealWrapper variant="fade-up">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-white/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-sky-200/60 shadow-luxury-md">
@@ -85,6 +54,9 @@ export default async function HomePage() {
           </ScrollRevealWrapper>
         </div>
       </section>
+
+      {/* ── 3. SHOWREEL / 360° DEMO ── */}
+      <ShowreelDemoSection />
 
       {/* ── 4. WHY MAD.CO 360° WINS ── */}
       <div className="relative z-10 bg-ink-950">
