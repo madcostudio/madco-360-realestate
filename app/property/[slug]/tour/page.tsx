@@ -74,11 +74,10 @@ export default async function TourPage({ params }: TourPageProps) {
         price={activeProperty.price}
         address={activeProperty.address}
         slug={activeProperty.slug}
-        contactPhone={activeProperty.contact_phone}
       />
 
       {/* Floating Bottom Contact Overlay */}
-      <TourContactCta propertyId={activeProperty.id} propertyTitle={activeProperty.title} contactPhone={activeProperty.contact_phone} />
+      <TourContactCta propertyId={activeProperty.id} propertyTitle={activeProperty.title} />
     </div>
   );
 }

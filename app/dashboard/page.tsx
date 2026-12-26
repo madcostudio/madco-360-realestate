@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { DashboardClient } from './dashboard-client';
+import { normalizePropertyRow } from '@/lib/supabase/queries';
 
 export default async function UserDashboardPage() {
   const supabase = await createClient();
@@ -50,10 +51,10 @@ export default async function UserDashboardPage() {
   return (
     <DashboardClient
       profile={profile}
-      favourites={(favourites || []).map((f: any) => f.properties).filter(Boolean)}
+      favourites={(favourites || []).map((f: any) => f.properties).filter(Boolean).map(normalizePropertyRow)}
       enquiries={enquiries || []}
       captureBookings={captureBookings || []}
-      myListings={myListings}
+      myListings={myListings.map(normalizePropertyRow)}
     />
   );
 }

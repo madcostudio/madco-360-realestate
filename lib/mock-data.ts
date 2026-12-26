@@ -51,9 +51,15 @@ export interface PropertyData {
   description?: string;
   owner_id?: string;
   featured?: boolean;
-  contact_phone?: string;
   map_url?: string;
   carpet_area?: string;
+}
+
+export interface AdminPropertyData extends PropertyData {
+  contact_phone?: string;
+  lat?: number;
+  lng?: number;
+  created_at?: string;
 }
 
 export function hasVerified360Tour(property?: PropertyData | null): boolean {

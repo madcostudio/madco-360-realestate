@@ -1,6 +1,8 @@
-import Link from 'next/link';
+import { getMadcoWhatsAppUrl } from '@/lib/contact';
 
 export default function RefundPolicyPage() {
+  const whatsappUrl = getMadcoWhatsAppUrl();
+  const whatsappDisplay = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP;
   return (
     <main className="min-h-screen bg-[#FBFBF9] text-slate-900 py-20 px-6 max-w-4xl mx-auto space-y-8">
       <div className="border-b border-slate-200 pb-6">
@@ -30,7 +32,16 @@ export default function RefundPolicyPage() {
         <section className="space-y-2">
           <h2 className="font-serif font-bold text-lg text-slate-900">3. Contact Studio Support</h2>
           <p>
-            For shoot rescheduling or billing queries, contact our support team at <code>support@madco.in</code> or WhatsApp us at <a href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer" className="text-amber-700 hover:underline font-semibold">+91 98765 43210</a>.
+            For shoot rescheduling or billing queries, contact our support team at <code>support@madco.in</code>
+            {whatsappUrl && whatsappDisplay ? (
+              <>
+                {' '}or WhatsApp us at{' '}
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-amber-700 hover:underline font-semibold">
+                  {whatsappDisplay}
+                </a>
+              </>
+            ) : null}
+            .
           </p>
         </section>
       </div>

@@ -2,16 +2,16 @@
 
 import Link from 'next/link';
 import { ArrowLeft, MapPin, Share2 } from 'lucide-react';
+import { getMadcoWhatsAppUrl } from '@/lib/contact';
 
 interface TourHeaderOverlayProps {
   title: string;
   price: number;
   address?: string;
   slug: string;
-  contactPhone?: string;
 }
 
-export function TourHeaderOverlay({ title, price, address, slug, contactPhone }: TourHeaderOverlayProps) {
+export function TourHeaderOverlay({ title, price, address, slug }: TourHeaderOverlayProps) {
   const formattedPrice = new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
@@ -58,14 +58,23 @@ export function TourHeaderOverlay({ title, price, address, slug, contactPhone }:
           <div className="text-right hidden sm:block">
             <span className="text-xs text-slate-500 block uppercase tracking-wider font-semibold">Listing Price</span>
             {price === 0 ? (
-              <a
-                href={contactPhone ? `https://wa.me/${contactPhone.replace(/[^0-9]/g, '')}` : '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-lg font-bold font-sans text-amber-700 hover:underline"
-              >
-                Price on Request
-              </a>
+              (() => {
+                const waUrl = getMadcoWhatsAppUrl(`Hi, I would like to know the price for "${title}" on Mad.co Estates.`);
+                return waUrl ? (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-lg font-bold font-sans text-amber-700 hover:underline"
+                  >
+                    Price on Request
+                  </a>
+                ) : (
+                  <span className="text-lg font-bold font-sans text-amber-700">
+                    Price on Request
+                  </span>
+                );
+              })()
             ) : (
               <span className="text-xl font-bold text-amber-800 font-mono">{formattedPrice}</span>
             )}

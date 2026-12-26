@@ -1,10 +1,34 @@
 'use server';
 
 import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { PropertyData } from '@/lib/mock-data';
+import { AdminPropertyData } from '@/lib/mock-data';
+
+async function requireAdmin(): Promise<{ userId: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    throw new Error('Unauthorized: sign in required.');
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  if (profileError || profile?.role !== 'admin') {
+    throw new Error('Forbidden: admin access required.');
+  }
+
+  return { userId: user.id };
+}
 
 export interface AdminDashboardData {
-  properties: PropertyData[];
+  properties: AdminPropertyData[];
   totalListings: number;
   pendingCount: number;
   publishedCount: number;
@@ -22,29 +46,41 @@ export interface AdminDashboardData {
 }
 
 export async function fetchAdminDashboardDataAction(): Promise<AdminDashboardData> {
+  await requireAdmin();
   const supabase = createAdminClient();
 
-  // 1. Fetch all properties ordered by created_at desc
-  const { data: propertiesData, error: propErr } = await supabase
-    .from('properties')
-    .select('*')
-    .order('created_at', { ascending: false });
+  // 1. Fetch all properties and private owner contact numbers
+  const [{ data: propertiesData }, { data: privateData }] = await Promise.all([
+    supabase
+      .from('properties')
+      .select('*')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('property_private')
+      .select('property_id, contact_phone'),
+  ]);
 
-  const properties: PropertyData[] = (propertiesData || []).map((p: any) => {
+  const privateByPropertyId = new Map<string, string>(
+    (privateData || []).map((row: any) => [row.property_id, row.contact_phone || ''])
+  );
+
+  const properties: AdminPropertyData[] = (propertiesData || []).map((p: any) => {
     let rawDesc = p.description || '';
-    let contact_phone = '';
-    let map_url = '';
-    let carpet_area = '';
-    const metaMatch = rawDesc.match(/<!-- META: (.*?) -->/);
+    let metaPhone = '';
+    let metaMapUrl = '';
+    let metaCarpetArea = '';
+    const metaMatch = rawDesc.match(/<!--\s*META:\s*([\s\S]*?)\s*-->/);
     if (metaMatch) {
       try {
         const meta = JSON.parse(metaMatch[1]);
-        contact_phone = meta.contact_phone || '';
-        map_url = meta.map_url || '';
-        carpet_area = meta.carpet_area || '';
+        metaPhone = meta.contact_phone || '';
+        metaMapUrl = meta.map_url || '';
+        metaCarpetArea = meta.carpet_area || '';
       } catch (e) {}
       rawDesc = rawDesc.replace(metaMatch[0], '').trim();
     }
+
+    const contact_phone = privateByPropertyId.get(p.id) || metaPhone || '';
 
     return {
       id: p.id,
@@ -62,23 +98,23 @@ export async function fetchAdminDashboardDataAction(): Promise<AdminDashboardDat
       external_tour_provider: p.external_tour_provider || undefined,
       description: rawDesc,
       featured: Boolean(p.featured),
-      contact_phone: contact_phone,
-      map_url: map_url,
-      carpet_area: carpet_area,
+      contact_phone,
+      map_url: p.map_url || metaMapUrl || '',
+      carpet_area: p.carpet_area || metaCarpetArea || '',
       lat: p.lat,
       lng: p.lng,
       created_at: p.created_at,
     };
   });
 
-  // 2. Fetch enquiries
-  const { data: enquiriesData } = await supabase
+  // 2. Fetch enquiries (with total count so dashboard doesn't cap at 10)
+  const { data: enquiriesData, count: enquiriesTotalCount } = await supabase
     .from('enquiries')
-    .select('*')
+    .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
-    .limit(10);
+    .limit(50);
 
-  const enquiriesCount = (enquiriesData || []).length;
+  const enquiriesCount = enquiriesTotalCount ?? (enquiriesData || []).length;
   const pendingCount = properties.filter((p) => p.status === 'pending' || p.status === 'draft').length;
   const publishedCount = properties.filter((p) => p.status === 'published').length;
 
@@ -97,7 +133,8 @@ export async function updatePropertyStatusAction(
   status: 'published' | 'pending' | 'rejected'
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabase = await createClient();
+    await requireAdmin();
+    const supabase = createAdminClient();
 
     const { error } = await supabase
       .from('properties')
@@ -120,6 +157,7 @@ export async function togglePropertyFeaturedAction(
   featured: boolean
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireAdmin();
     const supabase = createAdminClient();
 
     const { error } = await supabase
@@ -142,7 +180,8 @@ export async function updatePropertyTourUrlAction(
   externalTourUrl: string
 ): Promise<{ success: boolean; error?: string; provider?: string }> {
   try {
-    const supabase = await createClient();
+    await requireAdmin();
+    const supabase = createAdminClient();
     const cleanUrl = externalTourUrl.trim();
 
     let provider: string | null = null;
@@ -198,6 +237,7 @@ export interface UpdatePropertyDetailsPayload {
 
 export async function uploadPropertyImageAction(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
   try {
+    await requireAdmin();
     const supabase = createAdminClient();
     const coverFile = formData.get('coverFile') as File | null;
     const propertyId = formData.get('propertyId') as string;
@@ -243,14 +283,12 @@ export async function updatePropertyDetailsAction(
   payload: UpdatePropertyDetailsPayload
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireAdmin();
     const supabase = createAdminClient();
 
-    // Pack contact_phone and map_url into description since columns don't exist in DB
-    const packedDescription = `${payload.description || ''}\n\n<!-- META: ${JSON.stringify({
-      contact_phone: payload.contact_phone || '',
-      map_url: payload.map_url || '',
-      carpet_area: payload.carpet_area || ''
-    })} -->`;
+    const cleanDescription = (payload.description || '')
+      .replace(/\s*<!--\s*META:\s*[\s\S]*?\s*-->\s*/g, '')
+      .trim();
 
     const { error } = await supabase
       .from('properties')
@@ -262,15 +300,33 @@ export async function updatePropertyDetailsAction(
         city: payload.city,
         locality: payload.locality || payload.address,
         status: payload.status,
-        description: packedDescription,
+        description: cleanDescription,
         cover_image: payload.cover_image,
         featured: payload.featured,
+        map_url: payload.map_url || null,
+        carpet_area: payload.carpet_area || null,
       })
       .eq('id', propertyId);
 
     if (error) {
       console.error('Error updating property details:', error);
       return { success: false, error: error.message };
+    }
+
+    const { error: privateError } = await supabase
+      .from('property_private')
+      .upsert(
+        {
+          property_id: propertyId,
+          contact_phone: payload.contact_phone?.trim() || null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'property_id' }
+      );
+
+    if (privateError) {
+      console.error('Error updating property_private:', privateError);
+      return { success: false, error: privateError.message };
     }
 
     return { success: true };

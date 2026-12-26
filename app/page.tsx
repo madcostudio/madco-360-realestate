@@ -6,6 +6,7 @@ import { OwnerCtaBand } from '@/components/owner-cta-band';
 import { getFeaturedProperties } from '@/lib/supabase/queries';
 import { Compass, ArrowRight } from 'lucide-react';
 import { PropertyCard } from '@/components/property-card';
+import { isSampleHome } from '@/lib/sample';
 import { MadWalkOpening } from '@/components/mad-walk-opening';
 import { ScrollRevealWrapper } from '@/components/scroll-reveal-wrapper';
 
@@ -29,7 +30,7 @@ export default async function HomePage() {
               <div>
                 <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-100/90 border border-sky-200 text-sky-800 text-xs font-bold uppercase tracking-wider mb-2 sm:mb-3 shadow-2xs">
                   <Compass className="w-3.5 h-3.5 text-sky-600 animate-spin-slow" />
-                  <span>Verified Portfolios</span>
+                  <span>{featuredProperties.every(isSampleHome) ? 'Sample Homes' : 'Verified Portfolios'}</span>
                 </div>
                 <h2 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 leading-tight">
                   Featured 360° Walkthrough Listings

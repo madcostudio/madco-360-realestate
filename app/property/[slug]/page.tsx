@@ -1,6 +1,8 @@
 import { Metadata } from 'next';
 import { getPropertyBySlug, getTourById, getPublishedProperties } from '@/lib/supabase/queries';
 import { PropertyData, TourData } from '@/lib/mock-data';
+import { isSampleHome } from '@/lib/sample';
+import { getMadcoWhatsAppUrl } from '@/lib/contact';
 import { InlineTourEmbed } from '@/components/inline-tour-embed';
 import { FavouriteButton } from '@/components/favourite-button';
 import { PropertyCard } from '@/components/property-card';
@@ -33,6 +35,7 @@ export async function generateMetadata({ params }: PropertyDetailProps): Promise
 
   return {
     title: `${property.title} | Mad.co Estates`,
+    ...(isSampleHome(property) ? { robots: { index: false, follow: true } } : {}),
     description: property.description || `Explore this stunning ${property.bhk} BHK property in ${property.locality || property.city}.`,
     openGraph: {
       title: property.title,
@@ -66,6 +69,7 @@ export default async function PropertyDetailPage({ params }: PropertyDetailProps
   }
 
   const activeProperty: PropertyData = property;
+  const isSample = isSampleHome(property);
   const tour = activeProperty.tour_id ? await getTourById(activeProperty.tour_id) : null;
   const hasRealLocalScenes = Boolean(
     tour &&
@@ -99,11 +103,11 @@ export default async function PropertyDetailPage({ params }: PropertyDetailProps
       <div className="max-w-7xl mx-auto px-4 sm:px-12 py-6 flex flex-col md:flex-row md:items-start justify-between gap-6 relative z-10 -mt-10">
         <div className="space-y-3 bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-sky-200/70 shadow-luxury-md flex-1">
           <div className="flex items-center space-x-2">
-            <span className="badge-for-sale">FOR SALE</span>
+            <span className="badge-for-sale">{isSample ? 'SAMPLE HOME' : 'FOR SALE'}</span>
             {hasTour && (
               <span className="badge-tour-verified">
                 <Compass className="w-3.5 h-3.5 text-sky-600 animate-spin-slow" />
-                <span>360° TOUR VERIFIED</span>
+                <span>{isSample ? '360° DEMO TOUR' : '360° TOUR VERIFIED'}</span>
               </span>
             )}
           </div>
@@ -111,6 +115,12 @@ export default async function PropertyDetailPage({ params }: PropertyDetailProps
           <h1 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 tracking-tight">
             {activeProperty.title}
           </h1>
+
+          {isSample && (
+            <p className="text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              This is a sample home that shows how the site works. It is not for sale, and the price and details are examples.
+            </p>
+          )}
 
           <div className="flex flex-col space-y-1">
             <a 
@@ -129,15 +139,24 @@ export default async function PropertyDetailPage({ params }: PropertyDetailProps
         <div className="flex flex-col items-start md:items-end space-y-4 bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-sky-200/70 shadow-luxury-md md:min-w-[280px]">
           <div className="text-left md:text-right w-full">
             {activeProperty.price === 0 ? (
-                <a
-                  href={activeProperty.contact_phone ? `https://wa.me/${activeProperty.contact_phone.replace(/[^0-9]/g, '')}` : '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center px-5 py-3 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl font-bold font-sans text-sm sm:text-base transition-transform hover:scale-[1.02] shadow-md shadow-sky-400/25 space-x-2"
-                >
-                  <MessageCircle className="w-5 h-5" />
-                  <span>Price on Request</span>
-                </a>
+              (() => {
+                const waUrl = getMadcoWhatsAppUrl(`Hi, I would like to know the price for "${activeProperty.title}" on Mad.co Estates.`);
+                return waUrl ? (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center px-5 py-3 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl font-bold font-sans text-sm sm:text-base transition-transform hover:scale-[1.02] shadow-md shadow-sky-400/25 space-x-2"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    <span>Price on Request</span>
+                  </a>
+                ) : (
+                  <span className="w-full inline-flex items-center justify-center px-5 py-3 bg-sky-400 text-slate-950 rounded-xl font-bold font-sans text-sm sm:text-base shadow-md shadow-sky-400/25">
+                    Price on Request
+                  </span>
+                );
+              })()
             ) : (
               <span className="text-xl sm:text-2xl font-bold font-mono text-sky-900 block">
                 ₹{(activeProperty.price / 10000000).toFixed(2)} Cr
@@ -152,7 +171,7 @@ export default async function PropertyDetailPage({ params }: PropertyDetailProps
 
           <div className="flex flex-wrap items-center gap-3 w-full md:justify-end">
             <a 
-              href={`https://wa.me/?text=${encodeURIComponent(`Hey! Check out this 360° verified property I found on Mad.co Estates:\n\n*${activeProperty.title}*\n📍 ${activeProperty.address}, ${activeProperty.city}\n\nTap the link below to step inside and walk through every room in 360° before visiting!\n\nhttps://estates.madco.in/property/${activeProperty.slug}`)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(`Hey! Check out this 360° ${isSample ? 'sample home' : 'property'} I found on Mad.co Estates:\n\n*${activeProperty.title}*\n📍 ${activeProperty.address}, ${activeProperty.city}\n\nTap the link below to step inside and walk through every room in 360° before visiting!\n\nhttps://estates.madco.in/property/${activeProperty.slug}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 hover:border-sky-500 transition flex items-center justify-center text-slate-600 hover:text-sky-800 shadow-2xs"
@@ -244,7 +263,6 @@ export default async function PropertyDetailPage({ params }: PropertyDetailProps
             propertyId={activeProperty.id}
             propertyTitle={activeProperty.title}
             price={activeProperty.price}
-            contactPhone={activeProperty.contact_phone}
           />
         </AnimatedSection>
 
@@ -256,7 +274,7 @@ export default async function PropertyDetailPage({ params }: PropertyDetailProps
                 Explore More Spaces
               </span>
               <h2 className="text-2xl font-serif font-bold text-slate-900 mt-1">
-                Similar 360° Verified Properties
+                Similar homes
               </h2>
             </div>
             <Link

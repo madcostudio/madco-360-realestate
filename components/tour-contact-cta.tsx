@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { MessageSquare, PhoneCall, CheckCircle, Send, Loader2 } from 'lucide-react';
 import { trackEvent } from '@/lib/events';
 import { submitEnquiryAction } from '@/app/actions/submit-enquiry';
+import { getMadcoWhatsAppUrl } from '@/lib/contact';
 
 interface TourContactCtaProps {
   propertyId: string;
   propertyTitle: string;
-  contactPhone?: string;
 }
 
-export function TourContactCta({ propertyId, propertyTitle, contactPhone }: TourContactCtaProps) {
+export function TourContactCta({ propertyId, propertyTitle }: TourContactCtaProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -34,9 +34,9 @@ export function TourContactCta({ propertyId, propertyTitle, contactPhone }: Tour
     setLoading(false);
     setSubmitted(true);
     
-    if (contactPhone) {
-      const whatsappText = `Hi, my name is ${name}. I am interested in "${propertyTitle}".\n\n${message}`;
-      const waUrl = `https://wa.me/${contactPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(whatsappText)}`;
+    const whatsappText = `Hi, my name is ${name}. I am interested in "${propertyTitle}".\n\n${message}`;
+    const waUrl = getMadcoWhatsAppUrl(whatsappText);
+    if (waUrl) {
       window.open(waUrl, '_blank');
     }
 

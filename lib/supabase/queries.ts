@@ -12,6 +12,37 @@ function getSupabase() {
 }
 
 /**
+ * Strip any legacy `<!-- META: ... -->` block from description and hoist safe public fields
+ * (preferring real DB columns when present). Never expose owner contact_phone to public listings.
+ */
+export function normalizePropertyRow(row: any): PropertyData {
+  let rawDesc = typeof row?.description === 'string' ? row.description : '';
+  let metaMapUrl = '';
+  let metaCarpetArea = '';
+
+  const metaMatch = rawDesc.match(/<!--\s*META:\s*([\s\S]*?)\s*-->/);
+  if (metaMatch) {
+    try {
+      const meta = JSON.parse(metaMatch[1]);
+      metaMapUrl = meta.map_url || '';
+      metaCarpetArea = meta.carpet_area || '';
+    } catch {
+      // Ignore malformed JSON in legacy meta comment, still strip it from public text
+    }
+    rawDesc = rawDesc.replace(metaMatch[0], '').trim();
+  }
+
+  const { contact_phone: _omitContactPhone, ...safeRow } = row || {};
+
+  return {
+    ...safeRow,
+    description: rawDesc,
+    map_url: row?.map_url || metaMapUrl || undefined,
+    carpet_area: row?.carpet_area || metaCarpetArea || undefined,
+  } as PropertyData;
+}
+
+/**
  * Fetch all published properties from Supabase
  */
 export async function getPublishedProperties(): Promise<PropertyData[]> {
@@ -33,7 +64,7 @@ export async function getPublishedProperties(): Promise<PropertyData[]> {
     }
 
     if (data && data.length > 0) {
-      return data as PropertyData[];
+      return data.map(normalizePropertyRow);
     }
   } catch (err) {
     console.warn('Fallback to mock properties due to fetch error:', err);
@@ -65,7 +96,7 @@ export async function getFeaturedProperties(): Promise<PropertyData[]> {
     }
 
     if (data && data.length > 0) {
-      return data as PropertyData[];
+      return data.map(normalizePropertyRow);
     }
   } catch (err) {
     console.warn('Fallback to mock featured properties:', err);
@@ -97,28 +128,7 @@ export async function getPropertyBySlug(slug: string): Promise<PropertyData | nu
     }
 
     if (data) {
-      let rawDesc = data.description || '';
-      let contact_phone = '';
-      let map_url = '';
-      let carpet_area = '';
-      const metaMatch = rawDesc.match(/<!-- META: (.*?) -->/);
-      if (metaMatch) {
-        try {
-          const meta = JSON.parse(metaMatch[1]);
-          contact_phone = meta.contact_phone || '';
-          map_url = meta.map_url || '';
-          carpet_area = meta.carpet_area || '';
-        } catch (e) {}
-        rawDesc = rawDesc.replace(metaMatch[0], '').trim();
-      }
-
-      return {
-        ...data,
-        description: rawDesc,
-        contact_phone: contact_phone || data.contact_phone,
-        map_url: map_url,
-        carpet_area: carpet_area,
-      } as PropertyData;
+      return normalizePropertyRow(data);
     }
 
     return null;
@@ -245,11 +255,11 @@ export async function searchNearbyProperties(options: {
       });
 
       if (!error && data && data.length > 0) {
-        let results = data as PropertyData[];
+        let results: PropertyData[] = (data as any[]).map(normalizePropertyRow);
         if (query && query.trim()) {
           const q = query.toLowerCase();
           results = results.filter(
-            (p) =>
+            (p: PropertyData) =>
               p.title.toLowerCase().includes(q) ||
               p.address.toLowerCase().includes(q) ||
               p.city.toLowerCase().includes(q)
@@ -280,11 +290,11 @@ export async function searchNearbyProperties(options: {
     const { data: fallbackData, error: fallbackError } = await dbQuery;
 
     if (!fallbackError && fallbackData) {
-      let results = fallbackData as PropertyData[];
+      let results: PropertyData[] = (fallbackData as any[]).map(normalizePropertyRow);
       if (query && query.trim()) {
         const q = query.toLowerCase();
         results = results.filter(
-          (p) =>
+          (p: PropertyData) =>
             p.title.toLowerCase().includes(q) ||
             p.address.toLowerCase().includes(q) ||
             p.city.toLowerCase().includes(q)

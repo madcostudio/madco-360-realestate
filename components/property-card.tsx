@@ -3,7 +3,9 @@
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { PropertyData } from '@/lib/mock-data';
+import { PropertyData, hasVerified360Tour } from '@/lib/mock-data';
+import { isSampleHome } from '@/lib/sample';
+import { getMadcoWhatsAppUrl } from '@/lib/contact';
 import { Compass, MapPin, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 
@@ -79,7 +81,11 @@ export function PropertyCard({ property, className = '', imageHeight = 'h-56' }:
     ? property.cover_image
     : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80';
 
-  const hasTour = Boolean(property.external_tour_url && property.external_tour_url.trim().length > 0);
+  const isSample = isSampleHome(property);
+  const hasTour = hasVerified360Tour(property);
+  const whatsappUrl = isPriceOnRequest
+    ? getMadcoWhatsAppUrl(`Hi, I would like to know the price for "${property.title}" on Mad.co Estates.`)
+    : null;
 
   return (
     <motion.div
@@ -114,13 +120,13 @@ export function PropertyCard({ property, className = '', imageHeight = 'h-56' }:
 
         {/* Top Badges */}
         <div className="absolute top-3 left-3 z-10">
-          <span className="badge-for-sale">FOR SALE</span>
+          <span className="badge-for-sale">{isSample ? 'SAMPLE HOME' : 'FOR SALE'}</span>
         </div>
         {hasTour && (
           <div className="absolute top-3 right-3 z-10">
             <span className="badge-tour-verified">
               <Compass className="w-3 h-3 text-sky-600 animate-spin-slow" />
-              <span>360° TOUR VERIFIED</span>
+              <span>{isSample ? '360° DEMO TOUR' : '360° TOUR VERIFIED'}</span>
             </span>
           </div>
         )}
@@ -128,14 +134,20 @@ export function PropertyCard({ property, className = '', imageHeight = 'h-56' }:
         {/* Bottom Left: Large White Price + Gold Rate Pill */}
         <div className="absolute bottom-3 left-3 z-20 flex flex-col items-start pointer-events-auto">
           {isPriceOnRequest ? (
-            <Link
-              href={property.contact_phone ? `https://wa.me/${property.contact_phone.replace(/[^0-9]/g, '')}` : `#`}
-              target="_blank"
-              className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold font-sans text-slate-950 bg-sky-400 hover:bg-sky-300 px-3 py-1.5 rounded-lg border border-sky-200 shadow-md transition-transform hover:scale-105"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>{formattedPrice}</span>
-            </Link>
+            whatsappUrl ? (
+              <Link
+                href={whatsappUrl}
+                target="_blank"
+                className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold font-sans text-slate-950 bg-sky-400 hover:bg-sky-300 px-3 py-1.5 rounded-lg border border-sky-200 shadow-md transition-transform hover:scale-105"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>{formattedPrice}</span>
+              </Link>
+            ) : (
+              <span className="inline-flex items-center text-xs sm:text-sm font-bold font-sans text-slate-950 bg-sky-400 px-3 py-1.5 rounded-lg border border-sky-200 shadow-md">
+                {formattedPrice}
+              </span>
+            )
           ) : (
             <div className="text-xl sm:text-2xl font-bold font-mono text-white leading-tight drop-shadow-md">
               {formattedPrice}
@@ -184,12 +196,20 @@ export function PropertyCard({ property, className = '', imageHeight = 'h-56' }:
           </p>
         </div>
 
-        {/* Verified line row at bottom with hairline divider */}
+        {/* Bottom row: Verified tour badge only when a real 360° tour exists */}
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between pointer-events-auto">
-          <div className="flex items-center space-x-1.5 text-xs text-slate-600 font-medium">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Verified Mad.co Tour</span>
-          </div>
+          {isSample ? (
+            <div className="text-xs text-slate-600 font-medium">Sample, not for sale</div>
+          ) : hasTour ? (
+            <div className="flex items-center space-x-1.5 text-xs text-slate-600 font-medium">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Verified Mad.co Tour</span>
+            </div>
+          ) : (
+            <div className="text-xs text-slate-400 font-medium">
+              Photos &amp; Specs
+            </div>
+          )}
           <span
             className="text-sky-600 group-hover:text-sky-800 text-xs font-semibold flex items-center space-x-1 transition"
           >

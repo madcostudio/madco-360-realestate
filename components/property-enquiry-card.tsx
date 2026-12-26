@@ -2,16 +2,16 @@
 
 import { useState } from 'react';
 import { submitEnquiryAction } from '@/app/actions/submit-enquiry';
+import { getMadcoWhatsAppUrl } from '@/lib/contact';
 import { MessageSquare, Phone, User, Mail, Send, CheckCircle2, Calendar, ShieldCheck, Loader2 } from 'lucide-react';
 
 interface PropertyEnquiryCardProps {
   propertyId: string;
   propertyTitle: string;
   price: number;
-  contactPhone?: string;
 }
 
-export function PropertyEnquiryCard({ propertyId, propertyTitle, price, contactPhone }: PropertyEnquiryCardProps) {
+export function PropertyEnquiryCard({ propertyId, propertyTitle, price }: PropertyEnquiryCardProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+91 ');
   const [email, setEmail] = useState('');
@@ -36,9 +36,9 @@ export function PropertyEnquiryCard({ propertyId, propertyTitle, price, contactP
 
       if (result.success) {
         setSubmitted(true);
-        if (contactPhone) {
-          const textMsg = `*New Lead Enquiry: ${propertyTitle}*\n\nName: ${name}\nPhone: ${phone}\nEmail: ${email}\n\nMessage: ${message}`;
-          const waUrl = `https://wa.me/${contactPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(textMsg)}`;
+        const textMsg = `*New Lead Enquiry: ${propertyTitle}*\n\nName: ${name}\nPhone: ${phone}\nEmail: ${email}\n\nMessage: ${message}`;
+        const waUrl = getMadcoWhatsAppUrl(textMsg);
+        if (waUrl) {
           window.open(waUrl, '_blank');
         }
       } else {

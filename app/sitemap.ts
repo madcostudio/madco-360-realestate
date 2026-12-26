@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { isSampleHome } from '@/lib/sample';
 import { getPublishedProperties } from '@/lib/supabase/queries';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -6,7 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let properties: Array<{ slug: string; updated_at?: string; city?: string }> = [];
   try {
-    properties = await getPublishedProperties();
+    properties = (await getPublishedProperties()).filter((p) => !isSampleHome(p));
   } catch (err) {
     console.warn('Sitemap query error:', err);
   }

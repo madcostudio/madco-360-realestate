@@ -16,6 +16,8 @@ export interface SubmitEnquiryInput {
 export interface SubmitEnquiryResult {
   success: boolean;
   enquiryId?: string;
+  emailSent?: boolean;
+  emailError?: string;
   error?: string;
 }
 
@@ -65,9 +67,10 @@ export async function submitEnquiryAction(input: SubmitEnquiryInput): Promise<Su
       return { success: false, error: error.message };
     }
 
-    // Dispatch asynchronous email notification
-    sendEmailNotification({
-      to: visitorEmail || 'team@madco.in',
+    // Notify the MAD.Co team and report delivery status honestly
+    const notifyTo = process.env.ENQUIRY_NOTIFICATION_EMAIL || 'team@madco.in';
+    const emailResult = await sendEmailNotification({
+      to: notifyTo,
       subject: `New 360° Lead Inquiry: ${visitorName}`,
       template: 'enquiry_received',
       data: {
@@ -75,13 +78,16 @@ export async function submitEnquiryAction(input: SubmitEnquiryInput): Promise<Su
         propertyId,
         visitorName,
         visitorPhone,
+        visitorEmail: visitorEmail || null,
         message,
       },
-    }).catch((err) => console.warn('Email dispatch failed:', err));
+    });
 
     return {
       success: true,
       enquiryId: data.id,
+      emailSent: emailResult.success,
+      ...(emailResult.success ? {} : { emailError: emailResult.error }),
     };
   } catch (err: any) {
     console.error('Submit enquiry action error:', err);

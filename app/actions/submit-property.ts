@@ -12,6 +12,14 @@ export interface SubmitPropertyResult {
 export async function submitPropertyAction(formData: FormData): Promise<SubmitPropertyResult> {
   try {
     const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { success: false, error: 'Please sign in before submitting a property.' };
+    }
 
     const title = formData.get('title') as string;
     const priceStr = formData.get('price') as string;
@@ -139,6 +147,7 @@ export async function submitPropertyAction(formData: FormData): Promise<SubmitPr
         locality,
         description,
         status: 'pending',
+        owner_id: user.id,
         cover_image: coverImageUrl,
         external_tour_url: externalTourUrl,
         external_tour_provider: externalTourProvider,

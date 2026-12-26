@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { PropertyData } from '@/lib/mock-data';
+import { AdminPropertyData } from '@/lib/mock-data';
 import {
   fetchAdminDashboardDataAction,
   updatePropertyStatusAction,
@@ -38,7 +38,7 @@ import {
 import { ImageCropper } from '@/components/image-cropper';
 
 export default function AdminDashboardPage() {
-  const [properties, setProperties] = useState<PropertyData[]>([]);
+  const [properties, setProperties] = useState<AdminPropertyData[]>([]);
   const [recentEnquiries, setRecentEnquiries] = useState<AdminDashboardData['recentEnquiries']>([]);
   const [metrics, setMetrics] = useState({
     totalListings: 0,
@@ -48,13 +48,13 @@ export default function AdminDashboardPage() {
   });
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
-  const [editingTourProp, setEditingTourProp] = useState<PropertyData | null>(null);
+  const [editingTourProp, setEditingTourProp] = useState<AdminPropertyData | null>(null);
   const [tourUrlInput, setTourUrlInput] = useState('');
   const [tourSaveError, setTourSaveError] = useState<string | null>(null);
   const [savingTourUrl, setSavingTourUrl] = useState(false);
 
   // Edit Listing state
-  const [editingProperty, setEditingProperty] = useState<PropertyData | null>(null);
+  const [editingProperty, setEditingProperty] = useState<AdminPropertyData | null>(null);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<UpdatePropertyDetailsPayload>({
     title: '',
@@ -157,7 +157,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleOpenTourEdit = (prop: PropertyData) => {
+  const handleOpenTourEdit = (prop: AdminPropertyData) => {
     setEditingTourProp(prop);
     setTourUrlInput(prop.external_tour_url || '');
     setTourSaveError(null);
@@ -206,7 +206,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleOpenEditProperty = (prop: PropertyData) => {
+  const handleOpenEditProperty = (prop: AdminPropertyData) => {
     setEditingProperty(prop);
     setEditForm({
       title: prop.title || '',
@@ -513,8 +513,9 @@ export default function AdminDashboardPage() {
             ) : (
               recentEnquiries.map((enq) => (
                 <div key={enq.id} className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-4 space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-white text-xs">{enq.visitor_name}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${enq.status === 'new' ? 'bg-amber-400/15 text-amber-300' : 'bg-white/10 text-slate-300'}`}>{enq.status || 'new'}</span>
                     <span className="text-[10px] text-slate-400 font-mono">
                       {new Date(enq.created_at).toLocaleString()}
                     </span>

@@ -68,7 +68,7 @@ export function CityGridSection() {
 
             <div className="relative z-10 space-y-1">
               <span className="text-[10px] uppercase font-mono tracking-wider text-sky-300 font-bold">
-                {cityTile.count} 360° Verified Listings
+                {cityTile.count} 360° Homes
               </span>
               <h4 className="font-serif font-bold text-2xl text-white flex items-center justify-between">
                 <span>{cityTile.name}</span>
