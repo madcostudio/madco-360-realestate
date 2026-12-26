@@ -3,6 +3,8 @@ import { OrbitControls } from './vendor/addons/OrbitControls.js';
 import { mergeGeometries } from './vendor/addons/BufferGeometryUtils.js';
 import { project as P } from './config.js';
 import { openWalk } from './walk.js';
+import { makeTower } from './tower.js';
+import { addDetail, surface, looks, frond, room } from './detail.js';
 import { H, W, D, CEIL, outer, wallBoxes, makeFlat, rooms, styles, walk, blocks } from './flat.js';
 
 const $ = s => document.querySelector(s), N = P.floors, POD = 7, CORE = 2.5;
@@ -25,11 +27,15 @@ const tone = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\
 const U = { top:{value:new THREE.Color()}, hor:{value:new THREE.Color()}, sunCol:{value:new THREE.Color()}, sun:{value:new THREE.Vector3()}, night:{value:0}, t:{value:0}, deep:{value:new THREE.Color()} };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
   vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 top,hor,sunCol,sun;uniform float night;
+  fragmentShader: `varying vec3 d;uniform vec3 top,hor,sunCol,sun;uniform float night,t;
   float h(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.71)))*43758.54);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i.xyx),h((i+vec2(1,0)).xyx),f.x),mix(h((i+vec2(0,1)).xyx),h((i+1.).xyx),f.x),f.y);}
+  float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.07+vec2(3.7,1.9);a*=.5;}return s;}
   void main(){vec3 n=normalize(d);float y=max(n.y,0.);float s=max(dot(n,sun),0.);
   vec3 c=mix(hor,top,pow(y,.48));c+=sunCol*(pow(s,6.)*.22+pow(s,60.)*.35)*(1.-night);c+=sunCol*smoothstep(.9996,.9998,s)*6.*(1.-night);
-  vec3 q=n*420.;c+=vec3(.75)*step(.9985,h(floor(q)))*smoothstep(.42,.08,length(fract(q)-.5))*night*smoothstep(.05,.4,y);
+  float tw=night*(1.-night)*4.;c+=vec3(1.,.42,.2)*exp(-y*7.)*tw*.5*(.3+.7*max(dot(normalize(n.xz+1e-4),normalize(sun.xz)),0.));vec3 q=n*420.;c+=vec3(.75)*step(.9985,h(floor(q)))*smoothstep(.42,.08,length(fract(q)-.5))*night*smoothstep(.05,.4,y);
+  if(n.y>.015){vec2 q=n.xz/(n.y+.12);float a=fb(q*.95+vec2(t*.004,1.3)),b=fb(q*.95+sun.xz*.22+vec2(t*.004,1.3));float m=smoothstep(.5,.78,a)*smoothstep(.015,.16,n.y);
+  vec3 lit=mix(mix(vec3(1.),sunCol,.35)*mix(1.,.95,night),hor*1.25+sunCol*.12,.35);vec3 dk=mix(top,hor,.62)*.92;vec3 cl=mix(dk,lit,clamp(.55+(a-b)*3.2,0.,1.));c=mix(c,mix(cl,hor*1.5+.015,night),m*.72*(1.-night*.45));}
   gl_FragColor=vec4(c,1.);${tone}}` }));
 scene.add(sky);
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(4200, 8400), new THREE.ShaderMaterial({ uniforms: U,
@@ -52,82 +58,52 @@ const hemi = new THREE.HemisphereLight('#fff', '#998', 1); scene.add(sun, sun.ta
 /* Land */
 const put = (g, m, x, y, z, to = scene) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.receiveShadow = true; to.add(o); return o; };
 const flatPlane = (w, d, m, x, y, z) => { const o = put(new THREE.PlaneGeometry(w, d), m, x, y, z); o.rotation.x = -Math.PI / 2; return o; };
-flatPlane(3000, 6000, std({ color: '#7f9a58', roughness: 1 }), 1372, -.12, 0);
-flatPlane(26, 6000, std({ color: '#dcc79d', roughness: 1 }), -136, -.08, 0);
-const tar = std({ color: '#4c5152', roughness: .95 });
+const land = { grass: std({ color: '#7f9a58', roughness: 1 }), sand: std({ color: '#dcc79d', roughness: 1 }), tar: std({ color: '#5a5e5f', roughness: .95 }), paving: std({ color: '#cbc3b3' }), water: std({ color: '#2fa3ad', roughness: .08 }), tiles: std({ flatShading: true }), home: std({}), concrete: std({ color: '#ffffff' }), office: std({ roughness: .15 }), city: std({ color: '#8a9a68', roughness: 1 }) }, spots = [];
+flatPlane(3000, 6000, land.city, 1372, -.12, 0);
+flatPlane(26, 6000, land.sand, -136, -.08, 0);
+const tar = land.tar;
 flatPlane(9, 1600, tar, 48, 0, 0); flatPlane(7, 1600, tar, -112, 0, 0); flatPlane(160, 7, tar, -32, .01, 46);
-flatPlane(68, 62, std({ color: '#c4bfb2' }), 0, .02, 2);
-flatPlane(15, 40, std({ color: '#6c8f4c' }), -24, .05, 0);
-const pool = flatPlane(7, 20, std({ color: '#2fa3ad', roughness: .08 }), -24, .09, 0); flatPlane(9.4, 22.4, std({ color: '#e7e2d4' }), -24, .07, 0);
+flatPlane(68, 62, land.paving, 0, .02, 2);
+flatPlane(15, 40, land.grass, -24, .05, 0);
+const pool = flatPlane(7, 20, land.water, -24, .09, 0); flatPlane(9.4, 22.4, std({ color: '#e7e2d4' }), -24, .07, 0);
 for (let i = 0; i < 9; i++) { const g = new THREE.SphereGeometry(1, 28, 10, 0, 7, 0, 1.57); const o = put(g, std({ color: ['#587450','#64805a','#789078'][i % 3], roughness: 1 }), 900 + (i % 3) * 420, -6, -1900 + i * 480); o.scale.set(420, 70 + (i % 3) * 65 + rnd() * 30, 620); }
+const pickOf = (a, k) => a[Math.floor(k * a.length) % a.length];
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), col = new THREE.Color();
 const inst = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; scene.add(o); return o; };
-const homes = 520, wallI = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), std({}), homes), roofI = inst(new THREE.ConeGeometry(.76, 1, 4).rotateY(Math.PI / 4).translate(0, .5, 0), std({ flatShading: true }), homes);
-const winI = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshBasicMaterial({ color: '#000' }), homes); winI.frustumCulled = false; scene.add(winI);
-for (let i = 0; i < homes; i++) {
-  let x, z; do { x = -104 + Math.pow(rnd(), 1.5) * 760; z = (rnd() - .5) * 1150; } while ((Math.abs(x) < 42 && Math.abs(z) < 44) || Math.abs(x - 48) < 14 || Math.abs(x + 112) < 11 || (Math.abs(z - 46) < 11 && x < 50));
-  const tall = rnd() > .9 && Math.hypot(x, z) > 95, w = tall ? 15 + rnd() * 8 : 8 + rnd() * 8, d = tall ? 15 : 8 + rnd() * 7, h = tall ? 16 + rnd() * 24 : 3.4 + Math.floor(rnd() * 3) * 3;
-  Q.setFromAxisAngle(UP, (rnd() - .5) * .4);
-  wallI.setMatrixAt(i, M4.compose(V(x, 0, z), Q, V(w, h, d))); wallI.setColorAt(i, col.set(['#ece6d6','#dfd9c9','#d8c7a5','#cfd8d4','#e6cfb4','#b9c9c6'][i % 6]));
-  roofI.setMatrixAt(i, M4.compose(V(x, h, z), Q, V(w * 1.12, tall ? .5 : 2.6, d * 1.12))); roofI.setColorAt(i, col.set(tall ? '#b7b2a4' : ['#a8492c','#b65a37','#953c25','#a9553c'][i % 4]));
-  winI.setMatrixAt(i, M4.compose(V(x, h * .34, z), Q, V(w * .55, rnd() > .35 ? 1.1 : .001, d * 1.012)));
-}
+/* City blocks: mid-rise homes near the tower, taller glass and concrete further out */
+const lots = []; { const cols = []; for (const x of [-92, -70]) cols.push([x, 19]); for (const x of [-34, -13, 9, 31]) cols.push([x, 18]); for (let k = 0; k < 13; k++) cols.push([48 + k * 62 + 19, 20], [48 + k * 62 + 43, 20]);
+  for (let r = -9; r < 9; r++) for (const o of [19, 42, 65]) for (const [cx, cw] of cols) { const x = cx + (rnd() - .5) * 2, z = 46 + r * 84 + o + (rnd() - .5) * 2, far = Math.hypot(x, z), a = rnd(), b = rnd(), c = rnd(); if ((x > -46 && x < 43 && z > -40 && z < 42) || far > 860 || a < .13 || (z > 42 && z < 128 && x > -60 && x < 112) || (x * .423 + z * .906 > 40 && far < 330 && Math.abs(x * .906 - z * .423) < 34)) continue;
+    const tall = far > 300 && b > (x < -57 ? .95 : .62), n = tall ? 13 + Math.floor(c * 17) : x < -57 || far < 110 ? 2 + Math.floor(c * 3) : 3 + Math.floor(c * 6), w = tall ? 16 + a * 5 : cw * (.74 + a * .22), d = tall ? 16 + c * 5 : 15 + b * 5; lots.push([x, z, w, d, n * 3.05 + .35, tall && c * 7 % 1 > .35, a * 9 % 1]); } }
+const cube = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0); Q.identity();
+for (const glassy of [false, true]) { const L = lots.filter(l => l[5] === glassy), o = inst(cube, glassy ? land.office : land.home, L.length); L.forEach(([x, z, w, d, h, , k], i) => { o.setMatrixAt(i, M4.compose(V(x, 0, z), Q, V(w, h, d))); o.setColorAt(i, col.set(glassy ? pickOf(['#3f6070', '#54757f', '#2f4756', '#6b8088'], k) : pickOf(['#eceae4', '#d9d6cd', '#8c8f8f', '#a3573f', '#f2f0ea', '#c9c2b4', '#575c5e', '#e4ddcf'], k))); }); }
+const roofI = inst(cube, land.concrete, lots.length), hutI = inst(cube, land.concrete, lots.length); lots.forEach(([x, z, w, d, h, , k], i) => { spots.push([x, z, Math.max(w, d) * .62, h, k]); roofI.setMatrixAt(i, M4.compose(V(x, h, z), Q, V(w + .5, .55, d + .5))); roofI.setColorAt(i, col.set(k > .5 ? '#e9e7e0' : '#a9aba8')); hutI.setMatrixAt(i, M4.compose(V(x + w * (k - .5) * .4, h + .5, z), Q, V(w * .3, 2.4, d * .34))); hutI.setColorAt(i, col.set('#c9c8c2')); });
 const leafG = []; for (let i = 0; i < 9; i++) { const g = new THREE.PlaneGeometry(.95, 4.6, 2, 5), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const t = (p.getY(k) + 2.3) / 4.6, x = p.getX(k) * Math.sin(Math.PI * (t * .9 + .08)); p.setXYZ(k, x, t * 1.5 - t * t * 3.4 - Math.abs(x) * .55, t * 4.1); } g.rotateY(i * .698 + (i % 2) * .2); g.translate(0, 9, 0); g.computeVertexNormals(); leafG.push(g); }
-const palms = 330, trunkI = inst(new THREE.CylinderGeometry(.13, .24, 9, 7).translate(0, 4.5, 0), std({ color: '#84715a' }), palms), leafI = inst(mergeGeometries(leafG), std({ color: '#4c7a3a', side: 2, roughness: .8 }), palms);
+const leafMat = std({ color: '#8fae5e', side: 2, roughness: .75, map: frond(), alphaTest: .4 }); leafMat.userData.move = 'transformed.x+=sin(uT*1.5+instanceMatrix[3].x)*.32*smoothstep(.4,4.,length(position.xz));transformed.y+=sin(uT*2.1+instanceMatrix[3].z+position.x)*.13*smoothstep(.4,4.,length(position.xz));'; surface(leafMat, 'palm', looks.leaves, U);
+const palms = 330, trunkI = inst(new THREE.CylinderGeometry(.13, .24, 9, 7).translate(0, 4.5, 0), std({ color: '#84715a' }), palms), leafI = inst(mergeGeometries(leafG), leafMat, palms);
 for (let i = 0; i < palms; i++) {
   let x, z; if (i < 120) { x = -121 + rnd() * 7; z = (rnd() - .5) * 900; } else if (i < 134) { x = -33 + (i % 2) * 17; z = -19 + (i - 120) * 2.9; } else do { x = -100 + rnd() * 430; z = (rnd() - .5) * 640; } while (Math.abs(x) < 40 && Math.abs(z) < 42 || Math.abs(x - 48) < 6);
   const s = .75 + rnd() * .6; Q.setFromEuler(new THREE.Euler((rnd() - .5) * .16, rnd() * 7, (rnd() - .5) * .16)); M4.compose(V(x, 0, z), Q, V(s, s, s)); trunkI.setMatrixAt(i, M4); leafI.setMatrixAt(i, M4);
 }
 
 /* Tower */
-const mt = { wall: std({ color: '#f1eee6' }), slab: std({ color: '#fbfaf6' }), red: std({ color: '#a44a30' }), glass: std({ color: '#2c5058', roughness: .06, metalness: .75 }), rail: std({ color: '#a9cdd1', transparent: true, opacity: .32, roughness: .05, metalness: .3, depthWrite: false }), dark: std({ color: '#2a3334', roughness: .5 }) };
-const boxG = (u0, u1, y0, y1, v0, v1, q) => { const g = new THREE.BoxGeometry(u1 - u0, y1 - y0, v1 - v0); g.translate(q.sx * (CORE + (u0 + u1) / 2), (y0 + y1) / 2, q.sz * (v0 + v1) / 2); return g; };
-function facade(q) {
-  const g = { wall: [], slab: [], red: [], glass: [], rail: [], dark: [] }, b = (k, ...a) => g[k].push(boxG(...a, q));
-  for (const w of outer) for (const x of wallBoxes(w, H - .02)) b('wall', ...x);
-  b('slab', -.1, W + .22, -.3, 0, 0, D + .22); b('slab', W, 14, -.3, 0, 0, 5.5);
-  b('glass', W - .06, W - .02, 0, 2.6, .45, 5); b('glass', W - .06, W - .02, .55, 2.6, 6.1, 9.4); b('glass', 4.6, 7, .75, 2.6, D - .06, D - .02); b('glass', 1.4, 2.2, 1.6, 2.4, D - .06, D - .02);
-  for (const v of [.45, 1.97, 3.48, 5]) b('dark', W - .03, W + .06, 0, 2.6, v - .035, v + .035);
-  for (const v of [6.1, 7.75, 9.4]) b('dark', W - .03, W + .06, .55, 2.6, v - .03, v + .03);
-  for (const u of [4.6, 5.8, 7]) b('dark', u - .03, u + .03, .75, 2.6, D - .03, D + .06);
-  b('rail', 13.86, 13.9, 0, 1.08, .1, 5.4); b('rail', W, 13.9, 0, 1.08, 5.36, 5.4); b('dark', 13.83, 13.93, 1.08, 1.13, .1, 5.43);
-  b('red', 13.55, 14, 0, H - .3, 5.42, 5.6); b('red', W + .1, 14, 0, H - .3, 0, .12);
-  for (let i = 0; i < 7; i++) b('red', 8.5 + i * .42, 8.58 + i * .42, 0, H - .3, D + .1, D + .3);
-  return g;
-}
-const parts = P.flats.map(facade), whole = {}, quads = P.flats.map(() => new THREE.Group());
-for (const k in mt) { const all = parts.flatMap(p => p[k]); if (all.length) whole[k] = mergeGeometries(all); }
-parts.forEach((p, i) => { for (const k in p) if (p[k].length) { const o = new THREE.Mesh(mergeGeometries(p[k]), mt[k]); o.castShadow = k !== 'rail'; o.receiveShadow = true; quads[i].add(o); } const cap = new THREE.Mesh(boxG(-.1, W + .2, H - .1, H, 0, D + .2, P.flats[i]), std({ color: '#ddd9cd' })); cap.castShadow = cap.receiveShadow = true; quads[i].add(cap); quads[i].visible = false; scene.add(quads[i]); });
-const core = new THREE.Mesh(new THREE.BoxGeometry(CORE * 2, H, D * 2 - 1.6).translate(0, H / 2, 0), mt.red);
-const levels = [];
-for (let f = 1; f <= N; f++) {
-  const g = new THREE.Group(); g.position.y = floorY(f);
-  for (const k in whole) { const o = new THREE.Mesh(whole[k], mt[k]); o.castShadow = k !== 'rail'; o.receiveShadow = true; g.add(o); }
-  const c = core.clone(); c.castShadow = c.receiveShadow = true; g.add(c); scene.add(g); levels.push(g);
-}
-const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: 2 }), N * 12); glow.frustumCulled = false;
+const T = makeTower({ scene, U, N, floorY, H, W, D, CORE, POD, flats: P.flats, small, surface, looks }), { levels, bodies, roof, quads } = T;
+for (const [w, d, x, z] of [[.3, 62, -33.8, 2], [68, .3, 0, -28.8]]) { const o = put(new THREE.BoxGeometry(w, 1.5, d), std({ color: '#e8e6df' }), x, .75, z); o.castShadow = true; }
+const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: room(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: 2 }), N * 12); glow.frustumCulled = false;
 { let i = 0; const Y = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI / 2), Z = new THREE.Quaternion();
   for (let f = 1; f <= N; f++) for (const q of P.flats) { const home = rnd() > .22;
     for (const [ax, a, b, y0, y1] of [[1, .45, 5, 0, 2.6], [1, 6.1, 9.4, .55, 2.6], [0, 4.6, 7, .75, 2.6]]) {
       const y = floorY(f) + (y0 + y1) / 2, m = (a + b) / 2; glow.setMatrixAt(i, M4.compose(ax ? V(q.sx * (CORE + W - .01), y, q.sz * m) : V(q.sx * (CORE + m), y, q.sz * (D - .01)), ax ? Y : Z, V(b - a, y1 - y0, 1)));
       const on = home && rnd() > .3 ? .35 + rnd() * .65 : .02; glow.setColorAt(i++, col.setRGB(1 * on, .66 * on, .32 * on)); } } }
-scene.add(glow);
-const roof = new THREE.Group(); roof.position.y = floorY(N + 1); scene.add(roof);
-{ const b = (m, w, h, d, x, y, z) => { const o = put(new THREE.BoxGeometry(w, h, d), m, x, y, z, roof); o.castShadow = true; };
-  b(mt.slab, 30, .3, 22, 0, -.15, 0); for (const s of [-1, 1]) { b(mt.wall, 30, 1.2, .2, 0, .6, s * 10.9); b(mt.wall, .2, 1.2, 22, s * 14.9, .6, 0); }
-  b(mt.red, 6, 4.4, 14, 0, 2.2, 0); b(mt.slab, 9, .3, 17, 0, 4.5, 0); for (const z of [-7.5, -2.5, 2.5, 7.5]) b(mt.dark, .16, 3, .16, -12.5, 1.5, z), b(mt.dark, .16, 3, .16, -7, 1.5, z); for (let i = 0; i < 17; i++) b(mt.red, 6.4, .14, .14, -9.75, 3.05, -8 + i); }
-{ const b = (m, w, h, d, x, y, z) => { const o = put(new THREE.BoxGeometry(w, h, d), m, x, y, z); o.castShadow = true; };
-  b(mt.wall, 34, 6.7, 25, 0, 3.35, 0); b(mt.slab, 36, .4, 27, 0, 6.6, 0); b(mt.glass, 34.2, 3.6, 13, 0, 2.2, 0); b(mt.red, 7, .4, 9, 19.5, 4.4, 0); for (const z of [-4, 4]) b(mt.dark, .3, 4.2, .3, 22.5, 2.1, z);
-  for (let i = -5; i <= 5; i++) b(mt.red, .3, 5.8, .4, i * 3, 3.2, 12.6), b(mt.red, .3, 5.8, .4, i * 3, 3.2, -12.6);
-  for (const [w, d, x, z] of [[.4, 62, -33.8, 2], [68, .4, 0, -28.8]]) b(mt.wall, w, 1.7, d, x, .85, z); }
+const life = addDetail({ scene, U, T, land, small, calm, N, floorY, H, W, D, CORE, flats: P.flats, homes: spots, name: P.name });
 
 /* Floor highlight */
-const band = new THREE.Mesh(new THREE.BoxGeometry(33.4, H - .1, 22.2), new THREE.MeshBasicMaterial({ color: '#ff9d57', transparent: true, opacity: .5, depthWrite: false }));
-const cell = new THREE.Mesh(new THREE.BoxGeometry(W + 2.2, H, D + .4), new THREE.MeshBasicMaterial({ color: '#ff9d57', transparent: true, opacity: .55, depthWrite: false }));
+const band = new THREE.Mesh(T.bandG(14), new THREE.MeshBasicMaterial({ color: '#ffa45c', transparent: true, opacity: .42, depthWrite: false, side: 2 }));
+const cell = new THREE.Mesh(new THREE.BoxGeometry(W + 4.6, H, D + 3.4), new THREE.MeshBasicMaterial({ color: '#ff9d57', transparent: true, opacity: .55, depthWrite: false }));
 scene.add(band, cell); cell.visible = false;
 const picks = ['#ff8a3d', '#19c3d6'].map(color => { const m = new THREE.Mesh(cell.geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .85, depthTest: false, depthWrite: false })); m.renderOrder = 9; m.visible = false; scene.add(m); return m; });
-const seat = (m, f, q) => m.position.set(q.sx * (CORE + (W + 2) / 2), floorY(f) + H / 2 - .15, q.sz * D / 2);
-const flat = makeFlat(), holder = new THREE.Group(); holder.add(flat.root); holder.visible = false; scene.add(holder);
+const seat = (m, f, q) => m.position.set(q.sx * (CORE + (W + 4.6) / 2), floorY(f) + H / 2 - .15, q.sz * (D + 3.2) / 2);
+const flat = makeFlat(); for (const [k, l] of [['wall', 'paint'], ['accent', 'paint'], ['wood', 'wood'], ['cab', 'paint'], ['cloth', 'cloth'], ['cloth2', 'cloth'], ['stone', 'marble']]) surface(flat.m[k], 'in-' + l, looks[l], U);
+const holder = new THREE.Group(); holder.add(flat.root); holder.visible = false; scene.add(holder);
 
 /* State */
 const S = { mode: 'tower', f: 14, q: null, room: 'Living', style: 'Coastal', t: 17.6, first: null, pair: null };
@@ -165,9 +141,9 @@ function stand(name) {
 /* What is visible in each mode */
 function dress() {
   const cut = !whole3d();
-  levels.forEach((g, i) => g.visible = cut ? i < S.f - 1 : true); roof.visible = !cut; holder.visible = cut; band.visible = S.mode === 'tower' && !S.open; picks.forEach((m, i) => { m.visible = S.mode === 'compare'; if (m.visible) seat(m, ...S.pair[i]); }); glow.count = (cut ? S.f - 1 : N) * 12;
+  levels.forEach((g, i) => { g.visible = cut ? i < S.f + (S.mode === 'inside') : true; bodies[i].visible = !cut || i < S.f - 1; }); roof.visible = !cut; holder.visible = cut; band.visible = S.mode === 'tower' && !S.open; picks.forEach((m, i) => { m.visible = S.mode === 'compare'; if (m.visible) seat(m, ...S.pair[i]); }); glow.count = (cut ? S.f - 1 : N) * 12;
   quads.forEach((g, i) => { g.visible = cut && P.flats[i] !== S.q; g.position.y = floorY(S.f); });
-  band.position.y = floorY(S.f) + H / 2 - .15;
+  band.geometry = T.bandG(S.f); band.position.y = floorY(S.f);
   if (cut) { holder.position.set(S.q.sx * CORE, floorY(S.f), 0); holder.scale.set(S.q.sx, 1, S.q.sz); flat.lid.visible = S.mode === 'inside'; }
   light();
 }
@@ -178,13 +154,13 @@ const pm = new THREE.PMREMGenerator(gl), envScene = new THREE.Scene(), envSky = 
 function light() {
   const a = Math.PI * (S.t - 6.2) / 12.2, e = Math.sin(a), dir = V(Math.cos(a), e, .62).normalize(), day = sm(.02, .42, e), night = 1 - sm(-.24, .02, e), low = 1 - day;
   U.sun.value.copy(dir); U.night.value = night;
-  U.top.value.copy(mix(mix('#4f93dc', '#3d86cc', day), '#0a1630', night)); U.hor.value.copy(mix(mix('#ffab66', '#d6ebf4', day), '#2a3f63', night));
+  U.top.value.copy(mix(mix('#4f93dc', '#3d86cc', day), '#0f2250', Math.pow(night, .6))); U.hor.value.copy(mix(mix('#ffb37c', '#d6ebf4', day), '#33507f', Math.pow(night, .4)));
   U.sunCol.value.copy(mix('#ff8a3d', '#fff3da', day)); U.deep.value.copy(mix(mix('#1f4a58', '#0f5a6e', day), '#050d18', night));
   scene.fog.color.copy(U.hor.value);
   sun.color.copy(mix('#ffb070', '#fff4e2', day)); sun.intensity = sm(-.03, .12, e) * (3.1 + .7 * day) + night * .75; if (night > .9) sun.color.set('#7f9cd0');
   hemi.color.copy(mix(mix('#f0c9ad', '#dcecf5', day), '#4d6a9c', night)); hemi.groundColor.copy(mix(mix('#84624d', '#8d8872', day), '#11161f', night));
   const inside = S.mode === 'inside'; if (inside) hemi.groundColor.lerp(new THREE.Color('#fff1df'), .75 * (1 - night)); hemi.intensity = (inside ? 2.3 : 1.5) * (1 - night * .45) * (.75 + .25 * day); gl.toneMappingExposure = inside ? 1.0 - .1 * day : 1.02 + low * .1;
-  glow.material.color.setScalar(sm(.75, 1, low) * .12 + night * .95); winI.material.color.copy(mix('#4a5d62', '#d99a55', night)); flat.setNight(sm(.35, 1, low) * .45 + night * .55); pool.material.emissive.set('#1b8f9c'); pool.material.emissiveIntensity = night * .8;
+  glow.material.color.setScalar(sm(.75, 1, low) * .12 + night * .95); life.night(night); flat.setNight(sm(.35, 1, low) * .45 + night * .55); 
   const lit = night > .9 ? V(-.4, .8, .45).normalize() : dir.clone().setY(Math.max(dir.y, .05)).normalize(), c = whole3d() ? V(0, 28, 0) : local(6.5, 0, 5), r = whole3d() ? 95 : 15, s = sun.shadow.camera;
   sun.target.position.copy(c); sun.position.copy(c).addScaledVector(lit, 260); s.left = s.bottom = -r; s.right = s.top = r; s.near = 60; s.far = 520; s.updateProjectionMatrix(); sun.shadow.normalBias = whole3d() ? .12 : .02; gl.shadowMap.needsUpdate = true;
   if (Math.abs(envAt - S.t) > .3) { envAt = S.t; const old = env; env = pm.fromScene(envScene, 0, 1, 6000); scene.environment = env.texture; old?.dispose(); }
@@ -219,7 +195,7 @@ function draw() {
   }
   resize();
 }
-function setFloor(f) { S.f = Math.min(N, Math.max(1, f)); band.position.y = floorY(S.f) + H / 2 - .15; const foc = document.activeElement?.id === 'floor' || document.activeElement?.dataset?.step; draw(); if (foc === true) $('#floor').focus(); else if (foc) $(`[data-step="${foc}"]`)?.focus(); poke(); }
+function setFloor(f) { S.f = Math.min(N, Math.max(1, f)); band.geometry = T.bandG(S.f); band.position.y = floorY(S.f); const foc = document.activeElement?.id === 'floor' || document.activeElement?.dataset?.step; draw(); if (foc === true) $('#floor').focus(); else if (foc) $(`[data-step="${foc}"]`)?.focus(); poke(); }
 function go(mode, extra = {}) {
   const was = S.mode; Object.assign(S, extra); S.mode = mode; cell.visible = false; $('#tip').hidden = true; dress(); draw(); $('#hint').style.opacity = 0;
   if (whole3d()) towerView(); else if (mode === 'flat') flatView(); else stand(S.room);
@@ -239,7 +215,7 @@ $('#back').onclick = () => go(S.mode === 'inside' ? 'flat' : 'tower');
 $('#time').oninput = e => { S.t = +e.target.value; light(); };
 
 /* Pointer: click a floor, or look around inside */
-const ray = new THREE.Raycaster(), hull = new THREE.Box3(V(-16.6, POD, -11), V(16.6, floorY(N + 1), 11)), hit = V(0, 0, 0); let down = null;
+const ray = new THREE.Raycaster(), hull = new THREE.Box3(V(-18.5, POD, -13.4), V(18.5, floorY(N + 1), 13.4)), hit = V(0, 0, 0); let down = null;
 const floorAt = e => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam); return ray.ray.intersectBox(hull, hit) ? Math.min(N, 1 + Math.floor((hit.y - POD) / H)) : 0; };
 canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, far: 0, px: e.clientX, py: e.clientY }; if (S.mode === 'inside') canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
@@ -273,7 +249,7 @@ function frame(now) {
   else if (tween) { const T = tween, k = Math.min(1, (now - T.s) / T.ms), e = ease(k); cam.position.lerpVectors(T.p0, T.p1, e); T.look.lerpVectors(T.t0, T.t1, e); cam.lookAt(T.look); cam.fov = T.f0 + (T.f1 - T.f0) * e; cam.updateProjectionMatrix(); poke(); if (k === 1) { tween = null; S.last = null; T.done?.(); } }
   else if (S.mode === 'inside') { if (keys.size) { step(dt); poke(); } cam.rotation.set(pitch, yaw, 0, 'YXZ'); S.last = cam.position.clone().add(cam.getWorldDirection(V(0, 0, 0))); }
   else if (orb.enabled) orb.update();
-  if (!calm.matches && now - seaAt > 50) { U.t.value += (now - seaAt) / 1000 < 1 ? (now - seaAt) / 1000 : .05; seaAt = now; poke(1); }
+  if (!calm.matches && now - seaAt > (S.mode === 'inside' ? 50 : 15)) { U.t.value += (now - seaAt) / 1000 < 1 ? (now - seaAt) / 1000 : .05; seaAt = now; if (S.mode !== 'inside') life.tick(U.t.value); poke(1); }
   if (dirty > 0 && !document.hidden && !(S.open && !S.seen)) { dirty--; sky.position.copy(cam.position); gl.render(scene, cam); }
 }
 function fromHash() {
@@ -304,4 +280,4 @@ if (document.documentElement.classList.contains('opening')) {
 }
 requestAnimationFrame(frame);
 gl.render(scene, cam); performance.mark('ready'); $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 700);
-window.__demo = { S, gl, scene, go, cam, free, live, refresh, readSheet, step, keys, turn: a => { yaw = a; } };
+window.__demo = { poke, light, S, gl, scene, go, cam, free, live, refresh, readSheet, step, keys, turn: a => { yaw = a; } };

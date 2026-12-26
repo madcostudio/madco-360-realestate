@@ -37,12 +37,12 @@ export async function open({ S, scene, cam, levels, roof, glow, light, go, resiz
     sign.position.copy(dir).multiplyScalar(-back); sign.rotation.y = Math.atan2(dir.x, dir.z);
     const place = (set, x, base, h) => set.forEach(m => { m.scale.set(h, h, 1); m.position.x = x + m.userData.w * h / 2; m.userData.y = base; m.userData.h = h; x += (m.userData.w + .03) * h; });
     if (tall) { const h = Math.min(wide * .86 / width(walk), 41); place(walk, -width(walk) * h / 2, 66, h); place(mad, -width(walk) * h / 2, 66 + h * 1.07, h); }
-    else { const gap = 54, h = Math.min((wide * .88 - gap) / (width(mad) + width(walk)), 62), all = (width(mad) + width(walk)) * h + gap; const x = -width(mad) * h - gap / 2; place(mad, x, 19, h); place(walk, gap / 2 + 3, 19, h); F.aim = (width(walk) - width(mad)) * h / 2 + 3; }
+    else { const gap = 62, h = Math.min((wide * .92 - gap) / (width(mad) + width(walk)), 62), all = (width(mad) + width(walk)) * h + gap; const x = -width(mad) * h - gap / 2; place(mad, x, 19, h); place(walk, gap / 2 + 3, 19, h); F.aim = (width(walk) - width(mad)) * h / 2 + 3; }
   }
   cam.userData.fov = 38;
 
   /* The film: 0 to 1 over LONG milliseconds */
-  const LONG = 6200, T0 = 17.35, T1 = 18.86; let start = 0, shown = -1, frames = 0, px = 0, py = 0, sx = 0, sy = 0, mode = 'open', seen = true, ready = false, held = null;
+  const LONG = 6200, T0 = 17.35, T1 = 19.02; let start = 0, shown = -1, frames = 0, px = 0, py = 0, sx = 0, sy = 0, mode = 'open', seen = true, ready = false, held = null;
   const height = levels.map((_, i) => floorY(i + 1)), top = floorY(N + 1);
   function pose(k, now) {
     const rise = k * LONG / 1000; let up = 0;
