@@ -3,6 +3,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, type Project } from '@/lib/work';
 
+/** Loads a heavy section only when the reader is close, and in a pause between scrolls, so the film never has to share. */
+function whenNear(el: Element, run: () => void) {
+  let quiet = 0, late = 0, done = false;
+  const stop = () => { done = true; io.disconnect(); clearTimeout(quiet); clearTimeout(late); removeEventListener('scroll', wait); };
+  const go = () => { if (!done) { stop(); run(); } };
+  const wait = () => { clearTimeout(quiet); quiet = window.setTimeout(go, 250); };
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) { removeEventListener('scroll', wait); clearTimeout(quiet); clearTimeout(late); return; }
+    addEventListener('scroll', wait, { passive: true }); wait(); late = window.setTimeout(go, 1500);
+  }, { rootMargin: '150% 0px' });
+  io.observe(el);
+  return stop;
+}
+
 /** The walkable house. The files in public/house are built in the MADCo folder: build/house.py, build/geo.py, build/pics.py. */
 export function House() {
   const box = useRef<HTMLDivElement>(null);
@@ -13,8 +27,8 @@ export function House() {
     const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/house/house.css' });
     document.head.append(link);
     const url = '/house/ui.js';
-    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url).then((m) => m.mount(el, { base: '/house/', embed: true })).then((h) => { if (gone) h?.stop(); else stop = h?.stop; });
-    return () => { gone = true; stop?.(); link.remove(); };
+    const off = whenNear(el, () => { import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url).then((m) => m.mount(el, { base: '/house/', embed: true })).then((h) => { if (gone) h?.stop(); else stop = h?.stop; }); });
+    return () => { gone = true; off(); stop?.(); link.remove(); };
   }, []);
   return <div ref={box} className="house embed start" />;
 }
@@ -94,14 +108,14 @@ export function Tower({ plan }: { plan: string }) {
     };
     el.addEventListener('click', click);
     el.addEventListener('pick', sync);
-    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
+    const off = whenNear(el, () => { import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
       .then((m) => m.spin(el, {
         base: '/tower/', plan, onWalk: WALK ? () => walkFlat('sky', plan, el.querySelector('canvas')) : null, start: 'dusk',
         choose: `<div class="s-floor" role="group" aria-label="Floor"><button data-up="-1" aria-label="One floor down">−</button><span>Floor 9</span><button data-up="1" aria-label="One floor up">+</button></div><div role="group" aria-label="Flat">${['A', 'B', 'C', 'D'].map((f) => `<button data-flat="${f}" aria-label="Flat ${f}" aria-pressed="false">${f}</button>`).join('')}</div>`,
         label: (c: Cell) => ({ walk: c.flat === 'A' ? 'Walk inside' : 'Walk a 3-bedroom flat', name: `Flat ${c.floor}${c.flat}`, text: `${FLATS[c.flat][0]}, ${FLATS[c.flat][1]}. ${c.floor === 1 ? 'First floor' : `Floor ${c.floor} of 12`}.` }),
       }))
-      .then((s: Spin) => { if (gone) s.stop(); else api = s; });
-    return () => { gone = true; api?.stop(); el.removeEventListener('click', click); el.removeEventListener('pick', sync); };
+      .then((s: Spin) => { if (gone) s.stop(); else api = s; }); });
+    return () => { gone = true; off(); api?.stop(); el.removeEventListener('click', click); el.removeEventListener('pick', sync); };
   }, [plan]);
   return (
     <>
@@ -124,13 +138,13 @@ export function Villas({ plan }: { plan: string }) {
     if (!el) return;
     let api: Spin | undefined, gone = false;
     const url = '/villas/spin.js';
-    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
+    const off = whenNear(el, () => { import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
       .then((m) => m.spin(el, {
         base: '/villas/', plan, start: 'day', onWalk: () => document.getElementById('walk')?.scrollIntoView(),
         label: (c: { no: number }) => ({ walk: 'Walk this house', name: `Villa ${c.no}`, text: '2 bedrooms, 84 m², with its own garden.' }),
       }))
-      .then((s: Spin) => { if (gone) s.stop(); else api = s; });
-    return () => { gone = true; api?.stop(); };
+      .then((s: Spin) => { if (gone) s.stop(); else api = s; }); });
+    return () => { gone = true; off(); api?.stop(); };
   }, [plan]);
   return (
     <>
@@ -197,12 +211,12 @@ export function Rise({ plan }: { plan: string }) {
       for (let d = 0; d <= REACH; d++) { unpack(mid + d); unpack(mid - d); }
       for (let i = 0; i < REEL.length; i += 16) unpack(i);
     };
-    const load = async (i: number) => {
+    const load = async (i: number, again = false): Promise<void> => {
       if (files[i]) return;
       try {
         const r = await fetch(`/rise/${dir}/${REEL[i][0]}-${String(REEL[i][1]).padStart(3, '0')}.webp`);
         if (r.ok) { files[i] = await r.blob(); if (keep(i)) unpack(i); }
-      } catch { /* the nearest step stays on screen */ }
+      } catch { if (!again) { await new Promise((ok) => setTimeout(ok, 800)); return load(i, true); } /* else the nearest step stays on screen */ }
     };
     // rough first, then every step, so a fast scroll always has something to show
     const order = [16, 8, 4, 2, 1].filter((k) => k >= skip).flatMap((k) => REEL.map((_, i) => i).filter((i) => i % k === 0));
