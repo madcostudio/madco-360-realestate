@@ -28,9 +28,9 @@ export async function mount(el,{base='./',embed=false,plan='https://wa.me/919997
  function unstick(){if(!E.blocked(v.x,v.y,world()))return;for(let r=.05;r<3;r+=.05)for(let a=0;a<6.28;a+=.3){const x=v.x+Math.cos(a)*r,y=v.y+Math.sin(a)*r;if(!E.blocked(x,y,world())){v.x=x;v.y=y;return}}}
  function go(to,yaw,speed=1.9,done){const p=E.route([v.x,v.y],to,world());if(!p){done?.();return false}path={p,yaw,speed,done};return true}
  const stopAuto=()=>{path=null;tour=null;$('[data-tour]').textContent='Show me round'};
- function enter(auto){if(el.classList.contains('in'))return;el.classList.remove('start');el.classList.add('in');if(embed)document.documentElement.style.overflow='hidden';say(auto?'':help,7000);mode='drop';drop={t:0,from:{...v},to:auto?[-1.6,-13.4]:START,len:calm?.01:auto?3.4:1.6,auto}}
+ function enter(auto){if(el.classList.contains('in'))return;E.prefetch();el.classList.remove('start');el.classList.add('in');if(embed)document.documentElement.style.overflow='hidden';say(auto?'':help,7000);mode='drop';drop={t:0,from:{...v},to:auto?[-1.6,-13.4]:START,len:calm?.01:auto?3.4:1.6,auto}}
  let drop=null;
- come.onclick=()=>{enter(true);rise(true)};
+ come.onclick=()=>{enter(true);E.settle(['h-start','h-front'],3500).then(()=>mode!=='idle'&&!build&&v.rise===0&&rise(true))};
  const visit=n=>{tour=null;const f=()=>{const s=SPOT[n];go(s,W(s[2]),2.3)};if(v.rise<TOP)rise(true,f);else f()};
  $('.h-map').addEventListener('click',e=>{const n=e.target.dataset?.r;if(n)visit(n)});$('.h-map').addEventListener('keydown',e=>{const n=e.target.dataset?.r;if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();visit(n)}});
  sw.children[0].onclick=()=>{stopAuto();rise(false,unstick)};sw.children[1].onclick=()=>{stopAuto();rise(true,unstick)};
@@ -54,8 +54,8 @@ export async function mount(el,{base='./',embed=false,plan='https://wa.me/919997
   let mx=(keys.has('r')?1:0)-(keys.has('l')?1:0)+stick[0],my=(keys.has('f')?1:0)-(keys.has('b')?1:0)+stick[1];const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
   ty+=((keys.has('tr')?1:0)-(keys.has('tl')?1:0))*1.9*dt;tp=Math.max(-1.25,Math.min(1.25,tp+((keys.has('up')?1:0)-(keys.has('dn')?1:0))*1.3*dt));
   if(!drag&&!path){ty+=spin*dt;spin*=Math.exp(-dt*5)}
-  let sp=2.1,tx=(Math.cos(v.yaw)*mx+Math.sin(v.yaw)*my)*sp,tyv=(-Math.sin(v.yaw)*mx+Math.cos(v.yaw)*my)*sp;
-  if(path){const g=path.p[0],dx=g?g[0]-v.x:0,dy=g?g[1]-v.y:0,d=Math.hypot(dx,dy);if(!g||d<(path.p.length>1?.16:.07)){path.p.shift();if(!path.p.length){const q=path;path=null;if(q.yaw!=null&&!q.free)turn={to:q.yaw};q.done?.()}}else{const last=path.p.length===1?Math.min(1,.25+d*1.1):1,s=path.speed*last;tx=dx/d*s;tyv=dy/d*s;if(!path.free&&d>.1)ty+=near(ty,Math.atan2(dx,dy))*(1-Math.exp(-dt*2.6));if(!path.free)tp+=(-.04-tp)*(1-Math.exp(-dt*2))}}
+  late=v.clear<.6&&(path||l>.05)?late+dt:Math.max(0,late-dt*3);const go_=late>2.5?1:v.clear;let sp=2.1*(.25+.75*go_),tx=(Math.cos(v.yaw)*mx+Math.sin(v.yaw)*my)*sp,tyv=(-Math.sin(v.yaw)*mx+Math.cos(v.yaw)*my)*sp;
+  if(path){const g=path.p[0],dx=g?g[0]-v.x:0,dy=g?g[1]-v.y:0,d=Math.hypot(dx,dy);if(!g||d<(path.p.length>1?.16:.07)){path.p.shift();if(!path.p.length){const q=path;path=null;if(q.yaw!=null&&!q.free)turn={to:q.yaw};q.done?.()}}else{const last=path.p.length===1?Math.min(1,.25+d*1.1):1,s=path.speed*last*(.12+.88*go_);tx=dx/d*s;tyv=dy/d*s;if(!path.free&&d>.1)ty+=near(ty,Math.atan2(dx,dy))*(1-Math.exp(-dt*2.6));if(!path.free)tp+=(-.04-tp)*(1-Math.exp(-dt*2))}}
   else if(turn){if(drag||keys.size||l>.05)turn=null;else{const d=near(ty,turn.to);ty+=d*(1-Math.exp(-dt*2.4));if(Math.abs(d)<.01)turn=null}}
   if(tour&&tour.wait>0&&!path){tour.wait-=dt;if(tour.wait<=0)tour.next()}
   const kv=1-Math.exp(-dt*(path?14:9));vel[0]+=(tx-vel[0])*kv;vel[1]+=(tyv-vel[1])*kv;const w=world(),nx=v.x+vel[0]*dt,ny=v.y+vel[1]*dt;let moved=0;
@@ -66,7 +66,7 @@ export async function mount(el,{base='./',embed=false,plan='https://wa.me/919997
   // step over the chalk where the front door will be and the house answers
   if(!build&&v.rise===0&&w==='p'&&!step.asked&&v.x>-7.4&&v.x<6.2&&v.y>-8.6&&v.y<.2){step.asked=true;rise(true)}
  }
- let turn=null,last=0,raf=0;
+ let turn=null,last=0,raf=0,late=0;
  function label(){let n='Outside',r=null;if(v.rise>TOP*.6||mode==='walk')for(const[k,q]of Object.entries(R))if(v.x>=q[0]-.1&&v.x<=q[1]+.1&&v.y>=q[2]-.1&&v.y<=q[3]+.1){n=k;r=q;break}const id=n+(v.rise>=TOP);if(id!==here&&el.classList.contains('in')){const same=here.replace(/true|false/,'')===n;here=id;room.firstElementChild.textContent=NAME[n]||n;room.lastElementChild.textContent=r?`${(r[1]-r[0]).toFixed(2)} × ${(r[3]-r[2]).toFixed(2)} m, as drawn`:'MAD.Co Studio, Mangaluru';if(!same){room.classList.remove('swap');void room.offsetWidth;room.classList.add('swap')}el.querySelectorAll('.r').forEach(e=>e.classList.toggle('on',e.dataset.r===n))}
   const[x,y]=svg(v.x,v.y);me.setAttribute('transform',`translate(${Math.max(0,Math.min(13.9,x))} ${Math.max(0,Math.min(8,y))}) rotate(${(v.yaw*180/Math.PI).toFixed(1)})`)}
  const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(!seen){last=0;return}const dt=Math.min(.05,(now-last)/1000||.016);last=now;step(dt,now);if(cr&&A.live)cr.gain.value+=((outside()?.016:.003)-cr.gain.value)*.05;E.draw(now,dt);label()};
