@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { BeforeAfter, House, Projects, Rise, Tower } from '@/components/pitch';
-import { WHATSAPP } from '@/lib/work';
+import { BeforeAfter, House, Projects, Rise, Tower, Villas } from '@/components/pitch';
+import { PROJECTS, WHATSAPP } from '@/lib/work';
 import './pitch.css';
 
 const PLAN = WHATSAPP('Hi MAD.Co, I have a floor plan. Can you make it walkable?');
@@ -45,6 +45,8 @@ export default function Pitch() {
         <Projects plan={PLAN} />
       </section>
 
+      {PROJECTS.some((p) => p.id === 'villas' && p.ready) && <section id="villas" className="walk" aria-label="Turn the villa layout and choose a villa"><Villas plan={PLAN} /></section>}
+
       <section id="walk" className="walk" aria-label="Walk through the demo house"><House /></section>
 
       <section className="wide"><BeforeAfter /><p className="cap">One plot, one drawing, one evening. Drag it.</p></section>
@@ -85,7 +87,7 @@ export default function Pitch() {
 
       <footer>
         <p>MAD.Co Estates, by <a href="https://madco.in">MAD.Co Studio</a>, Mangaluru. WhatsApp <a href={PLAN}>99975 55360</a></p>
-        <p>The tower and the house are artist&apos;s impressions, not projects for sale. Plans: Swiss Dwellings, Archilyse AG, CC BY 4.0, adapted.</p>
+        <p>The buildings and homes here are artist&apos;s impressions, not projects for sale. Plans: Swiss Dwellings, Archilyse AG, CC BY 4.0, adapted.</p>
         <p><Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link></p>
       </footer>
     </main>

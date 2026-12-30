@@ -116,6 +116,34 @@ export function Tower({ plan }: { plan: string }) {
   );
 }
 
+/** The gated layout: same viewer as the tower, pictures from build/villas.py. */
+export function Villas({ plan }: { plan: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let api: Spin | undefined, gone = false;
+    const url = '/villas/spin.js';
+    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
+      .then((m) => m.spin(el, {
+        base: '/villas/', plan, start: 'day', onWalk: () => document.getElementById('walk')?.scrollIntoView(),
+        label: (c: { no: number }) => ({ walk: 'Walk this house', name: `Villa ${c.no}`, text: '2 bedrooms, 84 m², with its own garden.' }),
+      }))
+      .then((s: Spin) => { if (gone) s.stop(); else api = s; });
+    return () => { gone = true; api?.stop(); };
+  }, [plan]);
+  return (
+    <>
+      <div ref={box} />
+      <div className="title">
+        <h2>Selling plots? Show the whole layout.</h2>
+        <p>Drag it round, tap a villa.</p>
+        <p className="note">Artist&apos;s impression of our own concept. Not for sale.</p>
+      </div>
+    </>
+  );
+}
+
 /** Plan on one side, the finished place on the other. */
 export function Projects({ plan }: { plan: string }) {
   const open = (p: Project, el: HTMLElement) => {

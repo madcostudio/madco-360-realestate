@@ -44,7 +44,7 @@ export const TOP=3.5;
 export async function house(canvas,{base='./',plot=true,phone=matchMedia('(pointer:coarse)').matches||innerWidth<760||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform),onProgress=()=>{}}={}){
  const gl=canvas.getContext('webgl2',{antialias:!phone,alpha:false,powerPreference:'high-performance'});if(!gl)throw Error('no webgl2');
  const flt=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float');if(!flt)throw Error('no float targets');
- const big=!phone&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=6144&&!(navigator.connection?.downlink<8)?6144:4096,FACE=phone?384:768,KEEP=phone?6:9;
+ const big=!phone&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=6144&&!(navigator.connection?.downlink<8)?6144:4096,FACE=phone?Math.min(innerWidth,innerHeight)>700?512:384:768,KEEP=phone?6:9;
  const prog=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k)}return{p,u}};
  const o={phone,cool:!plot,e:phone?'.0060':'.0034'},pDepth=prog(VS,DEPTH_FS),pPre=prog(VS,PRE_FS),pMain=prog(VS,FS(o)),pSky=prog(QVS,FS({...o,sky:1})),pDust=prog(DVS,DFS);
  for(const P of[pMain,pSky]){gl.useProgram(P.p);for(let i=0;i<4;i++){gl.uniform1i(P.u['t'+i],i);gl.uniform1i(P.u['d'+i],4+i)}}
