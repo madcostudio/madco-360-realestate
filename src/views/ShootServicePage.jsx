@@ -40,7 +40,7 @@ export default function ShootServicePage({ onRequestShoot }) {
               className="py-4 px-8 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 font-bold text-sm shadow-lg flex items-center gap-2 transition"
             >
               <MessageSquare className="w-5 h-5 text-emerald-400" />
-              <span>WhatsApp Studio (+91 87626 40420)</span>
+              <span>WhatsApp Studio (+91 99975 55360)</span>
             </a>
           </div>
         </div>

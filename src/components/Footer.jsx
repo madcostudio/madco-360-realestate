@@ -36,7 +36,7 @@ export default function Footer() {
             className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1.5"
           >
             <MessageSquare className="w-4 h-4 text-emerald-400" />
-            <span>Chat on WhatsApp (+91 87626 40420)</span>
+            <span>Chat on WhatsApp (+91 99975 55360)</span>
           </a>
         </div>
 

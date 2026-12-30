@@ -35,4 +35,4 @@ export function getRelativePath(path = '') {
 }
 
 export const MADCO_AGENCY_URL = 'https://madco.in';
-export const MADCO_WHATSAPP_URL = 'https://wa.me/918762640420';
+export const MADCO_WHATSAPP_URL = 'https://wa.me/919997555360';
