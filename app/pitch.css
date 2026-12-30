@@ -31,3 +31,5 @@ html:has(.pitch){scroll-behavior:smooth;background:#10151c}html:has(.pitch) body
 @media(prefers-reduced-motion:reduce){.pitch *{animation:none!important;transition:none!important}html:has(.pitch){scroll-behavior:auto}.get article{position:relative}}
 
 @media(min-aspect-ratio:1/1){.pitch .say h1{font-size:clamp(48px,6.2vw,108px)}}
+
+#villas .title{background:radial-gradient(120% 100% at 0 100%,#0c1016f5 38%,#0c101600 78%)}@media(max-aspect-ratio:9/10){#villas .title{background:none}}
