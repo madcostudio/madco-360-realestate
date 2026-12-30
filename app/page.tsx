@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { House, Opening, Projects, Rise, Tower, Villas } from '@/components/pitch';
-import { PROJECTS, WHATSAPP } from '@/lib/work';
+import { House, Projects, Rise, Tower, Villas } from '@/components/pitch';
+import { Opening } from '@/components/town';
+import { ready, WHATSAPP } from '@/lib/work';
 import './pitch.css';
 
 const PLAN = WHATSAPP('Hi MAD.Co, I have a floor plan. Can you make it walkable?');
@@ -23,8 +24,8 @@ export default function Pitch() {
         <p>You sell homes from a drawing. Today a family in Dubai gets a drawing and a promise. We turn that drawing into a place they can stand in.</p>
       </section>
 
-      <section id="tower" className="walk" aria-label="Turn the tower and choose a flat">
-        <Tower plan={PLAN} />
+      <section id="tower" className="walk" aria-label="Open the live tower and choose a flat">
+        <Tower />
       </section>
 
       <section className="projects" id="projects">
@@ -33,9 +34,9 @@ export default function Pitch() {
         <Projects plan={PLAN} />
       </section>
 
-      {PROJECTS.some((p) => p.id === 'villas' && p.ready) && <section id="villas" className="walk" aria-label="Turn the villa layout and choose a villa"><Villas plan={PLAN} /></section>}
+      {ready('villas') && <section id="villas" className="walk" aria-label="Turn the villa layout and choose a villa"><Villas plan={PLAN} /></section>}
 
-      <section id="walk" className="walk" aria-label="Walk through the demo house"><House /></section>
+      {ready('house') && <section id="walk" className="walk" aria-label="Walk through the demo house"><House plan={PLAN} /></section>}
 
       <section className="steps">
         <h2>How it goes</h2>
@@ -50,7 +51,7 @@ export default function Pitch() {
 
       <footer>
         <p>MAD.Co Estates, by <a href="https://madco.in">MAD.Co Studio</a>, Mangaluru. WhatsApp <a href={PLAN}>99975 55360</a></p>
-        <p>The buildings and homes here are artist&apos;s impressions, not projects for sale. Plans: Swiss Dwellings, Archilyse AG, CC BY 4.0, adapted.</p>
+        <p>The buildings and homes here are artist&apos;s impressions, not projects for sale. Plans: Swiss Dwellings, Archilyse AG, CC BY 4.0, adapted. Car: Car Concept, © 2024 Darmstadt Graphics Group, CC BY 4.0, plate and badge removed.</p>
         <p><Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link></p>
       </footer>
     </main>

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { PROJECTS, type Project } from '@/lib/work';
+import { useEffect, useRef, useState } from 'react';
+import { PROJECTS, type Project, ready } from '@/lib/work';
 
 /** Loads a heavy section only when the reader is close, and in a pause between scrolls, so the film never has to share. */
 function whenNear(el: Element, run: () => void) {
@@ -17,114 +17,215 @@ function whenNear(el: Element, run: () => void) {
   return stop;
 }
 
-/** Goes to the house and lets it rise again in front of the reader. */
-const goHouse = () => {
-  document.getElementById('walk')?.scrollIntoView();
-  document.querySelector('#walk .house')?.dispatchEvent(new Event('replay'));
-};
+/** The right film for this screen: tall for phones, true 4K for big screens, 1440p for the rest. */
+const kind = () => (innerWidth / innerHeight < 0.85 ? 'tall' : innerWidth * devicePixelRatio > 2800 && !matchMedia('(pointer: coarse)').matches ? 'big' : 'wide');
+const calmed = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The walkable house. The files in public/house are built in the MADCo folder: build/house.py, build/geo.py, build/pics.py. */
-export function House() {
-  const box = useRef<HTMLDivElement>(null);
+/** A film that plays by itself while you look at it. Scrolling never drives it, so scrolling stays light. */
+function useFilm(folder: string, opts: { loopFrom?: number; onTime?: (t: number, v: HTMLVideoElement) => void; onEnd?: () => void; eager?: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null), o = useRef(opts);
+  useEffect(() => { o.current = opts; });
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    let stop: (() => void) | undefined, gone = false;
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/house/house.css' });
-    document.head.append(link);
-    const url = '/house/ui.js';
-    const off = whenNear(el, () => { import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url).then((m) => m.mount(el, { base: '/house/', embed: true })).then((h) => { if (gone) h?.stop(); else stop = h?.stop; }); });
-    return () => { gone = true; off(); stop?.(); link.remove(); };
-  }, []);
-  return <div ref={box} className="house embed start" />;
+    const v = ref.current;
+    if (!v) return;
+    let on = false, dead = false, raf = 0;
+    const k = kind();
+    v.poster = `${folder}/${k}.jpg`;
+    const play = () => { if (on && !v.ended && !v.dataset.hold) v.play().catch(() => {}); };
+    const go = () => { if (dead) return; v.src = `${folder}/${k}.mp4`; if (calmed()) v.currentTime = o.current.loopFrom ?? 0; else play(); };
+    const off = o.current.eager ? (go(), () => {}) : whenNear(v, go);
+    const tick = () => { raf = requestAnimationFrame(tick); if (on) o.current.onTime?.(v.currentTime, v); };
+    if (o.current.onTime) raf = requestAnimationFrame(tick);
+    const io = new IntersectionObserver(([e]) => { on = e.intersectionRatio > 0.35; if (on) { if (!calmed()) play(); } else v.pause(); }, { threshold: [0, 0.4, 0.8] });
+    io.observe(v);
+    const end = () => { if (o.current.loopFrom != null) { v.currentTime = o.current.loopFrom; play(); } else o.current.onEnd?.(); };
+    v.addEventListener('ended', end);
+    addEventListener('pointerdown', play); // phones in low-power mode wait for a touch
+    return () => { dead = true; off(); cancelAnimationFrame(raf); io.disconnect(); v.removeEventListener('ended', end); removeEventListener('pointerdown', play); };
+  }, [folder]);
+  return ref;
 }
+const NOTE = 'Artist\u2019s impression of our own concept. Not for sale.';
 
-type Cell = { id: string; floor: number; flat: 'A' | 'B' | 'C' | 'D' };
-type Spin = { select: (id: string, turn?: boolean) => void; pick: Cell | null; stop: () => void };
-const WALK = PROJECTS.some((p) => p.id === 'sky' && p.ready);
-const FLATS = { A: ['3 bedrooms', 'north west, facing the sea'], B: ['1 bedroom', 'north east'], C: ['1 bedroom', 'south east'], D: ['2 bedrooms', 'south west, facing the sea'] };
-
-/** Opens a flat over the whole screen: the pictures live in public/<id>, made by build/<id>.py. */
-export function walkFlat(id: 'sky' | 'compact', plan: string, back?: HTMLElement | null) {
-  if (document.querySelector('.house.flat')) return;
-  const el = Object.assign(document.createElement('div'), { className: 'house embed flat' });
-  if (!document.querySelector('link[href="/house/house.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/house/house.css' }));
+/** Opens something over the whole page and gives the page back afterwards. */
+function overlay(cls: string, back?: Element | null) {
+  if (document.querySelector('.over')) return null;
+  const el = Object.assign(document.createElement('div'), { className: `over ${cls}` });
   document.body.append(el);
-  const ui = '/house/ui.js', flats = '/house/flats.js';
-  let api: { stop: () => void } | null = null;
-  const leave = () => { api?.stop(); el.remove(); document.documentElement.style.overflow = ''; back?.focus({ preventScroll: true }); };
-  Promise.all([import(/* webpackIgnore: true */ /* turbopackIgnore: true */ ui), import(/* webpackIgnore: true */ /* turbopackIgnore: true */ flats)])
-    .then(([m, f]) => m.mount(el, { base: `/${id}/`, embed: true, flat: f[id], plan, onLeave: leave }))
-    .then((h) => { api = h; if (!h) setTimeout(leave, 5000); }, leave);
+  document.documentElement.style.overflow = 'hidden';
+  document.querySelectorAll('.pitch video').forEach((v) => (v as HTMLVideoElement).pause());
+  const close = () => { el.remove(); document.documentElement.style.overflow = ''; (back as HTMLElement | null)?.focus({ preventScroll: true }); document.querySelectorAll<HTMLVideoElement>('.pitch video').forEach((v) => { const b = v.getBoundingClientRect(); if (v.src && !v.ended && !calmed() && b.top < innerHeight * 0.6 && b.bottom > innerHeight * 0.4) v.play().catch(() => {}); }); };
+  return { el, close };
 }
 
-/** The big building. Pictures come from build/tower.py, the turning from house/spin.js in the MADCo folder. */
-export function Tower({ plan }: { plan: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    let api: Spin | undefined, gone = false, floor = 9;
-    const url = '/tower/spin.js';
-    const sync = () => {
-      const c = api?.pick;
-      if (c) floor = c.floor;
-      const text = el.querySelector('.s-floor span');
-      if (text) text.textContent = `Floor ${floor}`;
-      el.querySelectorAll<HTMLElement>('[data-flat]').forEach((b) => b.setAttribute('aria-pressed', String(c?.flat === b.dataset.flat)));
-    };
-    const click = (e: Event) => {
-      const d = (e.target as HTMLElement).dataset;
-      if (d.flat) api?.select(`${floor}-${d.flat}`);
-      if (d.up) { floor = Math.min(12, Math.max(1, floor + Number(d.up))); if (api?.pick) api.select(`${floor}-${api.pick.flat}`); else sync(); }
-    };
-    el.addEventListener('click', click);
-    el.addEventListener('pick', sync);
-    const off = whenNear(el, () => { import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
-      .then((m) => m.spin(el, {
-        base: '/tower/', plan, onWalk: WALK ? () => walkFlat('sky', plan, el.querySelector('canvas')) : null, start: 'dusk',
-        choose: `<div class="s-floor" role="group" aria-label="Floor"><button data-up="-1" aria-label="One floor down">−</button><span>Floor 9</span><button data-up="1" aria-label="One floor up">+</button></div><div role="group" aria-label="Flat">${['A', 'B', 'C', 'D'].map((f) => `<button data-flat="${f}" aria-label="Flat ${f}" aria-pressed="false">${f}</button>`).join('')}</div>`,
-        label: (c: Cell) => ({ walk: c.flat === 'A' ? 'Walk inside' : 'Walk a 3-bedroom flat', name: `Flat ${c.floor}${c.flat}`, text: `${FLATS[c.flat][0]}, ${FLATS[c.flat][1]}. ${c.floor === 1 ? 'First floor' : `Floor ${c.floor} of 12`}.` }),
-      }))
-      .then((s: Spin) => { if (gone) s.stop(); else api = s; }); });
-    return () => { gone = true; off(); api?.stop(); el.removeEventListener('click', click); el.removeEventListener('pick', sync); };
-  }, [plan]);
+/** Kadalu Heights itself, live: pick a floor, pick a flat, step inside. The files are in public/kadalu. */
+export function openTower(back?: Element | null) {
+  const o = overlay('tower-live', back);
+  if (!o) return;
+  const frame = Object.assign(document.createElement('iframe'), { src: '/kadalu/index.html', title: 'Kadalu Heights, live. Choose a floor and a flat, then step inside.' });
+  const shut = Object.assign(document.createElement('button'), { className: 'shut', type: 'button', textContent: 'Close the building' });
+  shut.onclick = o.close;
+  o.el.append(frame, shut);
+  frame.onload = () => frame.contentWindow?.focus();
+}
+
+/** Walks a home. The films and pictures live in public/walk/<id>, made by build/stroll.py. */
+export function walkHome(id: 'sky' | 'compact' | 'house', plan: string, back?: Element | null) {
+  const o = overlay('house', back);
+  if (!o) return;
+  if (!document.querySelector('link[href="/walk/house.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/walk/house.css' }));
+  const url = '/walk/stroll.js', title = PROJECTS.find((p) => p.id === id)?.name ?? '';
+  let api: { stop: () => void } | null = null, gone = false;
+  const leave = () => { gone = true; api?.stop(); o.close(); };
+  import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
+    .then((m) => m.walk(o.el, { base: `/walk/${id}/`, title, plan, onLeave: leave }))
+    .then((a) => { if (gone) a.stop(); else api = a; })
+    .catch(() => { if (!gone) { o.el.textContent = 'This walk could not open here. Please try again on a good connection.'; setTimeout(leave, 4000); } });
+}
+
+const LINES = [
+  { from: 0, to: 0.13, h: 'You have a plot and a drawing.', p: 'Watch it become a building.' },
+  { from: 0.2, to: 0.4, h: 'One floor plan.', p: 'Twelve floors, four homes on each, drawn from a real plan.' },
+  { from: 0.6, to: 0.82, h: 'They know the room before you pour it.', p: 'Real sizes, real light, evening view of the sea.' },
+  { from: 0.9, to: 2, h: 'Your building is next.', p: 'Send us your floor plan and yours can move like this.' },
+];
+
+/** The building film (build/rise.py, build/films.sh): plot, tower, in through the balcony, out again. */
+export function Rise({ plan }: { plan: string }) {
+  const [line, setLine] = useState(0), [done, setDone] = useState(false);
+  const film = useFilm('/rise', {
+    onTime: (t, v) => { if (!v.duration) return; const s = t / v.duration, i = LINES.findIndex((l) => s >= l.from && s < l.to); setLine(i); },
+    onEnd: () => { setLine(LINES.length - 1); setDone(true); },
+  });
+  const again = () => { const v = film.current; if (!v) return; setDone(false); v.currentTime = 0; v.play().catch(() => {}); };
+  return (
+    <section className="rise" aria-label="A building rises from an empty plot, then we go inside">
+      <video ref={film} muted playsInline preload="none" aria-hidden="true" tabIndex={-1} />
+      {LINES.map((l, i) => (
+        <div key={l.h} className={`say line${line === i ? ' on' : ''}`}>
+          <h2>{l.h}</h2>
+          <p>{l.p}</p>
+          {i === LINES.length - 1 && <div className="acts"><a className="go red" href={plan} target="_blank" rel="noopener" tabIndex={line === i ? 0 : -1}>Send your floor plan</a>{done && <button type="button" className="go pale" onClick={again}>Play it again</button>}</div>}
+        </div>
+      ))}
+      <p className="tag">{NOTE}</p>
+    </section>
+  );
+}
+
+/** The live tower: a still of it, and the door in. */
+export function Tower() {
   return (
     <>
-      <div ref={box} />
+      <picture><source media="(max-aspect-ratio: 85/100)" srcSet="/town/flat-tall.webp" /><img className="fill" src="/town/flat-2560.webp" srcSet="/town/flat-1920.webp 1920w, /town/flat-3840.webp 3840w" sizes="100vw" alt="A lit living room behind an open balcony, high above palms and the sea" loading="lazy" /></picture>
       <div className="title">
-        <h2>Your turn. Pick a flat.</h2>
-        <p>Tap any home, then walk inside it.</p>
-        {WALK && <button type="button" className="go red" onClick={(e) => walkFlat('sky', plan, e.currentTarget)}>Walk inside a flat</button>}
-        <p className="note">Artist&apos;s impression of our own concept. Not for sale.</p>
+        <h2>Pick any floor. Step into any flat.</h2>
+        <p>Open the live model. Turn the tower, choose a flat, walk its rooms and move the sun. It is drawn more simply than this picture, so it runs on a phone.</p>
+        <button type="button" className="go red" onClick={(e) => openTower(e.currentTarget)}>Open the tower</button>
+        <p className="note">Concept demo. Nothing here is for sale.</p>
       </div>
     </>
   );
 }
 
-/** The gated layout: same viewer as the tower, pictures from build/villas.py. */
+type Cell = { id: string; no: number; b: number[] };
+type Swing = { n: number; mid: number; half: number; r: number; h: number; c: number[]; lens: number; cells: Cell[] };
+
+/** The gated layout: a real film that swings round it (build/villas.py film). Tap a villa to choose it, drag to swing it yourself. */
 export function Villas({ plan }: { plan: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    let api: Spin | undefined, gone = false;
-    const url = '/villas/spin.js';
-    const off = whenNear(el, () => { import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url)
-      .then((m) => m.spin(el, {
-        base: '/villas/', plan, start: 'day', onWalk: goHouse,
-        label: (c: { no: number }) => ({ walk: 'Walk this house', name: `Villa ${c.no}`, text: '2 bedrooms, 84 m², with its own garden.' }),
-      }))
-      .then((s: Spin) => { if (gone) s.stop(); else api = s; }); });
-    return () => { gone = true; off(); api?.stop(); };
-  }, [plan]);
+  const top = useRef<HTMLCanvasElement>(null), meta = useRef<Swing | null>(null), pick = useRef<Cell | null>(null), hot = useRef<Cell | null>(null), used = useRef(false), hint = useRef(0), drawn = useRef('');
+  const [chosen, setChosen] = useState<Cell | null>(null);
+  /** where the camera of picture i stands, the same sum as in build/villas.py */
+  const cam = (m: Swing, i: number) => {
+    const a = 2 * Math.PI * (m.mid - m.half * Math.cos((Math.PI * i) / (m.n - 1)));
+    const p = [m.c[0] + m.r * Math.cos(a), m.c[1] + m.r * Math.sin(a), m.h], l = m.c.map((v, k) => v - p[k]), n = Math.hypot(...l), F = l.map((v) => v / n), q = Math.hypot(F[0], F[1]);
+    const R = [F[1] / q, -F[0] / q, 0], U = [R[1] * F[2], -R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
+    return { p, F, R, U };
+  };
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  /** film pictures go there and back: 0..n-1, then n-1..0 */
+  const index = (m: Swing, t: number) => { const f = Math.floor(t * 30 + 0.01) % (2 * m.n); return f < m.n ? f : 2 * m.n - 1 - f; };
+  const fit = (v: HTMLVideoElement) => { const W = v.clientWidth, H = v.clientHeight, s = Math.max(W / 16, H / 9); return { W, H, f: (s * 16 * (meta.current?.lens ?? 38)) / 36 }; };
+  const paint = (t: number, v: HTMLVideoElement) => {
+    const m = meta.current, c = top.current;
+    if (!m || !c) return;
+    const now = performance.now();
+    if (!used.current && !pick.current && !calmed() && now - hint.current > 1800) { hint.current = now; hot.current = m.cells[Math.floor(Math.random() * m.cells.length)]; }
+    const i = index(m, t), key = `${i}|${pick.current?.id}|${hot.current?.id}|${v.clientWidth}`;
+    if (key === drawn.current) return;
+    drawn.current = key;
+    const { W, H, f } = fit(v), d = Math.min(2, devicePixelRatio), g = c.getContext('2d')!, C = cam(m, i);
+    if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = 'round';
+    const at = (q: number[]) => { const e = q.map((x, k) => x - C.p[k]), z = dot(e, C.F); return [W / 2 + (f * dot(e, C.R)) / z, H / 2 - (f * dot(e, C.U)) / z]; };
+    for (const [b, fill, line, w] of [[hot.current !== pick.current ? hot.current : null, 'rgba(255,255,255,.12)', 'rgba(255,255,255,.95)', 2], [pick.current, 'rgba(235,163,42,.30)', '#ffc65c', 3]] as const) {
+      if (!b) continue;
+      const [x0, x1, y0, y1, z0, z1] = b.b, X = C.p[0] > x1 ? x1 : C.p[0] < x0 ? x0 : null, Y = C.p[1] > y1 ? y1 : C.p[1] < y0 ? y0 : null;
+      const faces = [[[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]];
+      if (X != null) faces.push([[X, y0, z0], [X, y1, z0], [X, y1, z1], [X, y0, z1]]);
+      if (Y != null) faces.push([[x0, Y, z0], [x1, Y, z0], [x1, Y, z1], [x0, Y, z1]]);
+      g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = w;
+      for (const q of faces) { g.beginPath(); q.forEach((r, k) => { const [x, y] = at(r); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fill(); g.stroke(); }
+    }
+  };
+  const film = useFilm('/villas', { loopFrom: 0, onTime: paint });
+  useEffect(() => { fetch('/villas/film.json').then((r) => r.json()).then((m) => { meta.current = m; }).catch(() => {}); }, []);
+  const hit = (x: number, y: number) => {
+    const m = meta.current, v = film.current;
+    if (!m || !v) return null;
+    const { W, H, f } = fit(v), C = cam(m, index(m, v.currentTime)), d = [0, 1, 2].map((k) => C.F[k] * f + C.R[k] * (x - W / 2) + C.U[k] * (H / 2 - y));
+    let best: Cell | null = null, bt = 1e9;
+    for (const c of m.cells) { let a = 0, b = 1e9; for (let k = 0; k < 3; k++) { const p = (c.b[k * 2] - C.p[k]) / d[k], q = (c.b[k * 2 + 1] - C.p[k]) / d[k]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } if (a < b && a < bt) { bt = a; best = c; } }
+    return best;
+  };
+  const drag = useRef<{ x: number; t: number; far: number; want: number } | null>(null);
+  const seek = () => { const v = film.current, d = drag.current; if (v && d && !v.seeking && Math.abs(v.currentTime - d.want) > 0.02) v.currentTime = d.want; };
+  const pt = (e: React.PointerEvent) => { const b = e.currentTarget.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] as const; };
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current, v = film.current;
+    drag.current = null;
+    if (!v || !d) return;
+    if (d.far < 8 && e.type === 'pointerup') { pick.current = hit(...pt(e)); setChosen(pick.current); drawn.current = ''; }
+    delete v.dataset.hold;
+    if (!calmed()) v.play().catch(() => {});
+  };
   return (
     <>
-      <div ref={box} />
+      <video ref={film} muted playsInline preload="none" aria-hidden="true" tabIndex={-1} onSeeked={seek} />
+      <canvas ref={top} className="marks" aria-hidden="true"
+        onPointerDown={(e) => { const v = film.current, m = meta.current; if (!v || !m) return; e.currentTarget.setPointerCapture(e.pointerId); const t = index(m, v.currentTime) / 30; drag.current = { x: e.clientX, t, far: 0, want: t }; used.current = true; hot.current = null; }}
+        onPointerMove={(e) => { const d = drag.current, v = film.current, m = meta.current; if (d && v && m) { d.far = Math.max(d.far, Math.abs(e.clientX - d.x)); if (d.far > 7) { v.dataset.hold = '1'; v.pause(); d.want = Math.min((m.n - 1) / 30, Math.max(0, d.t + ((d.x - e.clientX) / v.clientWidth) * (m.n / 30))); seek(); } } else if (e.pointerType === 'mouse') { used.current = true; hot.current = hit(...pt(e)); e.currentTarget.style.cursor = hot.current ? 'pointer' : 'grab'; } }}
+        onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { hot.current = null; used.current = false; hint.current = performance.now(); }} />
+      {chosen && (
+        <div className="card" aria-live="polite">
+          <b>Villa {chosen.no}</b>
+          <p>2 bedrooms, 84 m², with its own garden.</p>
+          <div className="acts">{ready('house') && <button type="button" className="go red" onClick={(e) => walkHome('house', plan, e.currentTarget)}>Walk this house</button>}</div>
+        </div>
+      )}
       <div className="title">
         <h2>Selling plots? Show the whole layout.</h2>
-        <p>Tap a villa, then watch it come up from the ground.</p>
-        <p className="note">Artist&apos;s impression of our own concept. Not for sale.</p>
+        <p>Tap a villa to choose it. Drag to look from the side.</p>
+        <p className="note">{NOTE}</p>
+      </div>
+    </>
+  );
+}
+
+/** The single house: it comes up from the ground, then the door opens (build/housefilm.py). */
+export function House({ plan }: { plan: string }) {
+  const [done, setDone] = useState(false);
+  const film = useFilm('/housefilm', { onEnd: () => setDone(true) });
+  return (
+    <>
+      <video ref={film} muted playsInline preload="none" aria-hidden="true" tabIndex={-1} />
+      <div className="title">
+        <h2>From a line drawing to the living room.</h2>
+        <div className="acts">
+          <button type="button" className="go red" onClick={(e) => walkHome('house', plan, e.currentTarget)}>Walk this house</button>
+          {done && <button type="button" className="go pale" onClick={() => { const v = film.current; if (v) { setDone(false); v.currentTime = 0; v.play().catch(() => {}); } }}>Play it again</button>}
+        </div>
+        <p className="note">{NOTE}</p>
       </div>
     </>
   );
@@ -133,9 +234,9 @@ export function Villas({ plan }: { plan: string }) {
 /** Plan on one side, the finished place on the other. */
 export function Projects({ plan }: { plan: string }) {
   const open = (p: Project, el: HTMLElement) => {
-    if (p.id === 'sky' || p.id === 'compact') walkFlat(p.id, plan, el);
-    else if (p.id === 'house') goHouse();
-    else document.getElementById(p.id)?.scrollIntoView();
+    if (p.id === 'tower') openTower(el);
+    else if (p.id === 'villas') document.getElementById(p.id)?.scrollIntoView({ behavior: 'smooth' });
+    else walkHome(p.id, plan, el);
   };
   return PROJECTS.filter((p) => p.ready).map((p) => (
     <article key={p.id} className="project">
@@ -147,105 +248,4 @@ export function Projects({ plan }: { plan: string }) {
       </div>
     </article>
   ));
-}
-
-const tall = () => innerWidth / innerHeight < 0.85;
-
-/** The first screen. The tower rises by itself, then the evening city keeps moving: the end of the film melts back to LOOP. */
-const LOOP = 7;
-export function Opening({ plan }: { plan: string }) {
-  const film = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = film.current;
-    if (!v) return;
-    const kind = tall() ? 'tall' : 'wide';
-    v.poster = `/open/${kind}.jpg`;
-    v.src = `/open/${kind}.mp4`;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.currentTime = LOOP; return; }
-    const play = () => { v.play().catch(() => {}); }, again = () => { v.currentTime = LOOP; play(); };
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) play(); else v.pause(); });
-    io.observe(v);
-    v.addEventListener('ended', again);
-    addEventListener('pointerdown', play, { once: true }); // phones in low-power mode wait for a touch
-    return () => { io.disconnect(); v.removeEventListener('ended', again); removeEventListener('pointerdown', play); };
-  }, []);
-  return (
-    <section className="opening" aria-label="A tower rises beside the sea">
-      <video ref={film} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} />
-      <div className="say">
-        <h1>Sell it before it stands.</h1>
-        <p>Send one floor plan. Your buyers walk through the home on their phone.</p>
-        <a className="go red" href={plan} target="_blank" rel="noopener">Send your floor plan</a>
-      </div>
-      <p className="tag">Artist&apos;s impression of our own concept. Not for sale.</p>
-    </section>
-  );
-}
-
-const LINES = [
-  { from: -1, to: 0.07, h: 'You have a plot and a drawing.', p: 'Scroll, and watch it become a building.' },
-  { from: 0.2, to: 0.33, h: 'One floor plan.', p: 'Twelve floors, four homes on each, drawn from a real plan.' },
-  { from: 0.42, to: 0.5, h: 'Pick a flat.', p: 'Your buyer chooses the floor, the side and the view.' },
-  { from: 0.57, to: 0.64, h: 'Now go in.', p: 'Straight through the balcony door.' },
-  { from: 0.72, to: 0.82, h: 'They know the room before you pour it.', p: 'Real sizes, real light, evening view of the sea.' },
-  { from: 0.93, to: 2, h: 'Your building is next.', p: 'Send us your floor plan and yours can move like this.' },
-];
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-
-/** The scroll film (build/rise.py, build/risefilm.sh). Going forward the video really plays, faster or slower, until it reaches the reader; going back it steps. */
-export function Rise({ plan }: { plan: string }) {
-  const track = useRef<HTMLDivElement>(null), film = useRef<HTMLVideoElement>(null), lines = useRef<(HTMLDivElement | null)[]>([]);
-  useEffect(() => {
-    const el = track.current, v = film.current;
-    if (!el || !v) return;
-    const kind = tall() ? 'tall' : 'wide', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    v.poster = `/rise/${kind}.jpg`;
-    let raf = 0, last = 0, s = -1, on = false, url = '', dead = false, canPlay = true;
-    // the whole film is fetched first, so jumping about never waits for the network
-    fetch(`/rise/${kind}.mp4`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => { if (!dead) v.src = url = URL.createObjectURL(b); }).catch(() => { if (!dead) v.src = `/rise/${kind}.mp4`; });
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (!on) { last = 0; if (!v.paused) v.pause(); return; }
-      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-      last = now;
-      const box = el.getBoundingClientRect(), goal = clamp(-box.top / Math.max(1, box.height - innerHeight));
-      s = s < 0 || calm ? goal : s + (goal - s) * (1 - Math.exp(-dt * 11));
-      if (v.readyState >= 1 && v.duration) {
-        const at = clamp((s - 0.02) / 0.94) * (v.duration - 0.05), gap = at - v.currentTime;
-        if (canPlay && !calm && gap > 0.05 && gap < 2.5) {
-          v.playbackRate = Math.min(8, Math.max(0.25, gap * 6));
-          if (v.paused) v.play().catch((e: Error) => { if (e.name === 'NotAllowedError') canPlay = false; });
-        } else {
-          if (!v.paused) v.pause();
-          if ((gap < -0.03 || gap >= 2.5 || ((!canPlay || calm) && gap > 0.03)) && !v.seeking) v.currentTime = at;
-        }
-      }
-      lines.current.forEach((q, k) => {
-        if (!q) return;
-        const L = LINES[k], o = Math.min(clamp((s - L.from) / 0.03), clamp((L.to + 0.03 - s) / 0.03));
-        q.style.opacity = String(o);
-        q.style.visibility = o < 0.01 ? 'hidden' : 'visible';
-        q.style.transform = `translate3d(0,${(1 - o) * (s < L.from + 0.04 ? 44 : -44)}px,0)`;
-      });
-    };
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; });
-    io.observe(el);
-    raf = requestAnimationFrame(frame);
-    return () => { dead = true; cancelAnimationFrame(raf); io.disconnect(); if (url) URL.revokeObjectURL(url); };
-  }, []);
-  return (
-    <section ref={track} className="rise" aria-label="A building rises from an empty plot, then we go inside">
-      <div className="stage">
-        <video ref={film} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} />
-        {LINES.map((l, i) => (
-          <div key={l.h} ref={(q) => { lines.current[i] = q; }} className="say" style={i ? { opacity: 0, visibility: 'hidden' } : undefined}>
-            <h2>{l.h}</h2>
-            <p>{l.p}</p>
-            {i === LINES.length - 1 && <a className="go red" href={plan} target="_blank" rel="noopener">Send your floor plan</a>}
-          </div>
-        ))}
-        <p className="tag">Artist&apos;s impression of our own concept. Not for sale.</p>
-      </div>
-    </section>
-  );
 }
