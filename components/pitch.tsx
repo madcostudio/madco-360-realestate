@@ -187,7 +187,7 @@ const LINES = [
   { from: 0.2, to: 0.33, h: 'One floor plan.', p: 'Twelve floors, four homes on each, drawn from a real plan.' },
   { from: 0.42, to: 0.5, h: 'Pick a flat.', p: 'Your buyer chooses the floor, the side and the view.' },
   { from: 0.57, to: 0.64, h: 'Now go in.', p: 'Straight through the balcony door.' },
-  { from: 0.72, to: 0.82, h: 'They know the room before you pour it.', p: 'Real sizes, real light, evening view of the city.' },
+  { from: 0.72, to: 0.82, h: 'They know the room before you pour it.', p: 'Real sizes, real light, evening view of the sea.' },
   { from: 0.93, to: 2, h: 'Your building is next.', p: 'Send us your floor plan and yours can move like this.' },
 ];
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
