@@ -1,14 +1,14 @@
 import Link from 'next/link';
-import { BeforeAfter, House } from '@/components/pitch';
-import { WHATSAPP, WORK } from '@/lib/work';
+import { BeforeAfter, House, Projects, Rise, Tower } from '@/components/pitch';
+import { WHATSAPP } from '@/lib/work';
 import './pitch.css';
 
 const PLAN = WHATSAPP('Hi MAD.Co, I have a floor plan. Can you make it walkable?');
 
 const GET = [
-  { title: 'A link they can walk', text: 'Opens on a phone. No app, no headset, nothing to install. Your sales team sends it on WhatsApp.', image: '/work/living.jpg', alt: 'Living room with a yellow sofa, seen from the doorway' },
+  { title: 'A link they can walk', text: 'Opens on a phone. No app, no headset, nothing to install. Your sales team sends it on WhatsApp.', image: '/work/living.jpg', alt: 'Living room high in the tower, city lights outside' },
   { title: 'Every room, to your sizes', text: 'We build from the drawing, then check each room against it. Its size shows as you walk in.', image: '/work/bedroom.jpg', alt: 'Main bedroom with fluted headboard and warm lamps' },
-  { title: 'Pictures for everything else', text: 'The same house gives you brochure stills, hoardings and a vertical film. One job, not four.', image: '/work/kitchen.jpg', alt: 'Kitchen with sage cabinets and a long counter' },
+  { title: 'Pictures for everything else', text: 'The same model gives you brochure stills, hoardings and a vertical film. One job, not four.', image: '/work/kitchen.jpg', alt: 'Kitchen with a green marble island and walnut cupboards' },
 ];
 
 const DIFFERENT = [
@@ -28,13 +28,24 @@ const STEPS = [
 export default function Pitch() {
   return (
     <main className="pitch">
-      <h1 className="sr">Walk through a home before it is built</h1>
-      <section id="walk" className="walk" aria-label="Walk through the demo house"><House /></section>
+      <Rise plan={PLAN} />
 
       <section className="open">
         <h2>Your buyer can&apos;t read a floor plan. They can walk through a door.</h2>
         <p>You sell homes that don&apos;t exist yet. Today a family in Dubai gets a drawing and a promise. We turn that drawing into a place they can stand in.</p>
       </section>
+
+      <section id="tower" className="walk" aria-label="Turn the tower and choose a flat">
+        <Tower plan={PLAN} />
+      </section>
+
+      <section className="projects" id="projects">
+        <h2>Real floor plans. Finished before they&apos;re built.</h2>
+        <p className="lead">Each one started as a line drawing like the one you have on your desk.</p>
+        <Projects plan={PLAN} />
+      </section>
+
+      <section id="walk" className="walk" aria-label="Walk through the demo house"><House /></section>
 
       <section className="wide"><BeforeAfter /><p className="cap">One plot, one drawing, one evening. Drag it.</p></section>
 
@@ -62,17 +73,6 @@ export default function Pitch() {
         <ol>{STEPS.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol>
       </section>
 
-      <section className="work" id="work">
-        <h2>Our work</h2>
-        <p className="lead">We are new at this and we say so. What you see here is ours, start to finish.</p>
-        <div className="grid">
-          {WORK.map((w) => (
-            <a key={w.name} href={w.href} className="card"><img src={w.image} alt="" width={2000} height={1240} loading="lazy" /><span><b>{w.name}</b><small>{w.kind}. {w.line}</small></span></a>
-          ))}
-          <a className="card yours" href={PLAN} target="_blank" rel="noopener"><svg viewBox="0 0 200 124" aria-hidden="true"><path d="M20 104V20H96M118 20H180V62M180 84V104H122M100 104H20M96 20V48M96 66V104M96 62H140M158 62H180" /></svg><span><b>Yours goes here</b><small>Send one floor plan and we start with you.</small></span></a>
-        </div>
-      </section>
-
       <section className="next">
         <div><h2>Next, a headset</h2><p>The house is built at real size, so the step after the phone is standing inside it in VR at your sales office. That is our second phase. It isn&apos;t ready, so we don&apos;t sell it yet.</p></div>
       </section>
@@ -85,7 +85,7 @@ export default function Pitch() {
 
       <footer>
         <p>MAD.Co Estates, by <a href="https://madco.in">MAD.Co Studio</a>, Mangaluru. WhatsApp <a href={PLAN}>99975 55360</a></p>
-        <p>The demo house is an artist&apos;s impression, not a project for sale. Plan: Swiss Dwellings, Archilyse AG, CC BY 4.0, adapted.</p>
+        <p>The tower and the house are artist&apos;s impressions, not projects for sale. Plans: Swiss Dwellings, Archilyse AG, CC BY 4.0, adapted.</p>
         <p><Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link></p>
       </footer>
     </main>

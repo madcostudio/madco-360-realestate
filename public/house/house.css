@@ -26,3 +26,7 @@
 .house.embed.in{position:fixed;z-index:100}.house.embed.start canvas{touch-action:pan-y}.h-leave{display:none!important}.embed.in .h-leave{display:flex!important}
 
 .h-map .r{outline:none}.h-map .r:focus-visible{stroke:#eba32a;stroke-width:.28}
+
+.house.flat{--ink:#10151c;background:#10151c}.flat .h-switch{display:none}.flat .h-dark{background:#11161de6}.flat .h-dark:hover{background:var(--chalk)}.flat .h-map .r{fill:#11161dcc}.flat .h-top{background:linear-gradient(#0c1016b3,#0c101600)}.flat .h-bottom{background:linear-gradient(#0c101600,#0c1016cc)}
+
+.h-row>.h-tilt{width:48px;padding:0}.h-row>.h-tilt[hidden]{display:none}.h-tilt[aria-pressed=true],.flat .h-tilt[aria-pressed=true]{background:var(--chalk);color:var(--ink)}
