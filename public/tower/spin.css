@@ -1,5 +1,5 @@
 .spin{position:absolute;inset:0;background:#0f141b;overflow:hidden;font-family:var(--font-geist),system-ui,sans-serif;color:#f4f1ea}
-.spin canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline-offset:-4px}.spin canvas:active{cursor:grabbing}
+.spin canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline-offset:-4px}.spin canvas:active{cursor:grabbing}.spin .s-top{pointer-events:none}
 .spin button,.spin .s-card a{font:600 16px/1 var(--font-geist),system-ui,sans-serif;min-height:48px;padding:0 20px;border:0;border-radius:4px;color:#f4f1ea;background:#11161de6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:background .2s,color .2s,transform .16s}.spin button:hover,.spin .s-card a:hover{background:#2a323d}.spin button:active{transform:scale(.96)}.spin .h-red{background:#db1f0b!important}.spin .h-red:hover{background:#b81607!important}
 .s-panel{position:absolute;right:clamp(20px,4vw,64px);bottom:clamp(20px,5vh,52px);display:grid;gap:12px;justify-items:end;pointer-events:none}.s-panel>*{pointer-events:auto}
 .s-card{max-width:400px;background:#11161df2;border-radius:6px;padding:24px;display:none;gap:10px}.picked .s-card{display:grid;animation:s-up .45s cubic-bezier(.2,.9,.2,1)}@keyframes s-up{from{opacity:0;transform:translateY(18px)}}
@@ -7,3 +7,5 @@
 .s-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}.s-bar>div{display:flex;background:#11161de6;border-radius:4px;align-items:center}.s-bar button{background:none;padding:0 16px;min-width:48px}.s-bar [aria-pressed=true]{background:#f4f1ea;color:#11161d}.s-floor span{min-width:76px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 @media(max-aspect-ratio:9/10){.s-panel{left:16px;right:16px;bottom:18px;justify-items:stretch}.s-bar{justify-content:space-between}.s-card{max-width:none;padding:18px}.s-card b{font-size:28px}.s-bar button{padding:0 13px;min-width:46px}}
 @media(prefers-reduced-motion:reduce){.s-card{animation:none!important}}
+@media(max-aspect-ratio:9/10){.spin:not(.picked) .s-bar>:not(.s-light){display:none}}
+.spin canvas{transition:opacity .5s}.spin:not(.ready) canvas{opacity:0}

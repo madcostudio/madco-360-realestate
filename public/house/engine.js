@@ -10,21 +10,19 @@ const PRE_FS=`#version 300 es
 precision highp float;in vec3 P;${CLIP}out vec4 o;void main(){if(home(P)&&P.z>top(P))discard;o=vec4(0);}`;
 const FS=T=>`#version 300 es
 precision highp float;precision highp samplerCube;
-${T.sky?'in vec2 q;uniform mat4 inv;uniform vec4 dome;':'in vec3 P;'}uniform vec3 cam;uniform vec3 C[4];uniform float G[4];uniform float full[4];uniform float sketch;uniform sampler2D t0,t1,t2,t3;uniform samplerCube d0,d1,d2,d3;uniform float gain,isHouse;${CLIP}out vec4 o;
+${T.sky?'in vec2 q;uniform mat4 inv;uniform vec4 dome;':'in vec3 P;'}uniform vec3 cam;uniform vec3 C[4];uniform float G[4];uniform float full[4];uniform sampler2D t0,t1,t2,t3;uniform samplerCube d0,d1,d2,d3;uniform float gain,isHouse;${CLIP}out vec4 o;
 const float PI=3.14159265;
 vec3 eq(sampler2D t,vec3 d){vec2 uv=vec2(.5+atan(d.x,d.y)/(2.*PI),acos(clamp(d.z,-1.,1.))/PI);vec2 gx=dFdx(uv),gy=dFdy(uv);gx.x-=round(gx.x);gy.x-=round(gy.x);return textureGrad(t,uv,gx*.75,gy*.75).rgb;}
 float see(samplerCube t,vec3 d,float r){float b=.018+r*.012;vec3 u=normalize(cross(d,vec3(.31,.17,.93)))*${T.e},v=cross(d,u);
  float z=texture(t,d).r;${T.phone?'z=min(z,texture(t,d+u).r);z=min(z,texture(t,d-u).r);':'z=min(z,min(min(texture(t,d+u).r,texture(t,d-u).r),min(texture(t,d+v).r,texture(t,d-v).r)));'}
  return 1.-smoothstep(b,b*2.6,r-z);}
 void add(sampler2D t,samplerCube z,int i,vec3 p,vec3 e,float rc,inout vec4 s,inout vec4 f,inout float sh){if(G[i]<=.001)return;vec3 v=p-C[i];float r=length(v);v/=r;float a=1.-dot(v,e);vec3 c=eq(t,v);
- float far=length(cam-C[i]);float w=G[i]*(.02+.98*full[i])/${T.sky?'pow(far+.15,5.)':'pow(a*6.+max(0.,r/rc-1.)*.35+.012*r+.02*far+.004,3.)'};float k=see(z,v,r);s+=vec4(c,1.)*w*k;sh+=w*k*full[i];f+=vec4(c,1.)*G[i]/(.05+r*r+a*20.);}
+ float far=length(cam-C[i]);float w=G[i]/${T.sky?'pow(far+.15,5.)':'pow(a*6.+max(0.,r/rc-1.)*.35+.012*r+.02*far+.004,3.)'};float k=see(z,v,r);sh+=${T.sky?'step(.3,k)':'w*k'};w*=.02+.98*full[i];s+=vec4(c,1.)*w*k;f+=vec4(c,1.)*G[i]/(.05+r*r+a*20.);}
 void main(){${T.sky?`vec4 h=inv*vec4(q,1.,1.);vec3 e=normalize(h.xyz/h.w-cam);vec3 m=dome.xyz;vec3 oc=cam-m;float b=dot(oc,e);vec3 P=cam+e*(-b+sqrt(max(0.,b*b-dot(oc,oc)+dome.w*dome.w)));`:`vec3 e=normalize(P-cam);if(isHouse>.5&&home(P)&&P.z>top(P))discard;`}
  float rc=length(P-cam);vec4 s=vec4(0),f=vec4(0);float sh=0.;add(t0,d0,0,P,e,rc,s,f,sh);add(t1,d1,1,P,e,rc,s,f,sh);add(t2,d2,2,P,e,rc,s,f,sh);add(t3,d3,3,P,e,rc,s,f,sh);
- float seen=clamp(s.a*4.,0.,1.);vec3 lost=f.rgb/max(f.a,1e-6);
+ float seen=clamp(sh*4.,0.,1.);vec3 lost=f.rgb/max(f.a,1e-6);
  ${T.sky?'':'if(isHouse>.5&&mixv<1.)lost=mix(vec3(.50,.30,.20),lost,mixv*mixv);'}
  vec3 c=mix(lost,s.rgb/max(s.a,1e-6),seen);float al=1.;
- ${T.sky?'':`float q=sh/max(s.a,1e-6);if(q<.995&&seen>.01&&sketch>.01){vec3 n=abs(normalize(cross(dFdx(P),dFdy(P))));vec3 g=abs(fract(P/.6+.5)-.5)*.6,w=fwidth(P)*1.1+.0035;vec3 l=(1.-smoothstep(w,w*2.,g))*step(n,vec3(.7));float ln=max(l.x,max(l.y,l.z));
- float y=dot(c,vec3(.3,.59,.11));vec3 d=mix(${T.cool?'vec3(.045,.07,.105)+vec3(.42,.48,.55)*y':'vec3(.17,.075,.045)+vec3(.62,.47,.36)*y'},vec3(.96,.88,.76),ln*.75*exp(-rc*.06));float h=.5*n2(P.xy*22.+P.z*31.)+.5*n2(P.yz*7.+P.x*9.),t=smoothstep(h*.75,h*.75+.25,q);c=mix(c,mix(d,c,t)+vec3(.9,.42,.16)*.35*t*(1.-t),sketch);}`}
  ${T.sky?'al=isHouse>.5?mixv:1.;':`if(isHouse>.5&&mixv<1.){if(home(P)){float g=top(P)-P.z;c=mix(c,vec3(1.,.93,.80),smoothstep(.09,.0,g));c+=vec3(.9,.42,.16)*.35*smoothstep(.55,.0,g);}else al=mixv;}`}
  o=vec4(c*gain,al);}`;
 const QVS=`#version 300 es
@@ -84,7 +82,7 @@ export async function house(canvas,{base='./',plot=true,phone=matchMedia('(point
  const solid=(x,y)=>inside(x,y)&&!free.some(r=>x>=r[0]-.03&&x<=r[1]+.03&&y>=r[2]-.03&&y<=r[3]+.03);
  const wallsBetween=(a,b)=>{const d=Math.hypot(a[0]-b[0],a[1]-b[1]),n=Math.ceil(d/.12);let c=0;for(let i=1;i<n;i++)if(solid(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))c++;return c};
  const slots=['h','p'].flatMap(w=>[0,1,2,3].map(()=>({w,s:null,g:0})));let lastPick=0;
- const far=(s,c,w)=>Math.hypot(s.c[0]-c[0],s.c[1]-c[1],(s.c[2]-c[2])*1.4)+(w==='h'&&wallsBetween(c,s.c)?5:0),nearest=(c,w,x)=>S.filter(s=>s.w===w&&s.tiny).map(s=>[far(s,c,w)+(s.full?0:x),s]).sort((a,b)=>a[0]-b[0]).slice(0,4).map(q=>q[1]);
+ const far=(s,c,w)=>Math.hypot(s.c[0]-c[0],s.c[1]-c[1],(s.c[2]-c[2])*1.4)+(w==='h'&&wallsBetween(c,s.c)?5:0),nearest=(c,w,x)=>{const r=S.filter(s=>s.w===w&&s.tiny).map(s=>[far(s,c,w)+(s.full?0:x),s]).sort((a,b)=>a[0]-b[0]).slice(0,4).map(q=>q[1]),hi=c[2]>2.4&&S.find(s=>s.id===w+'-high');if(hi?.tiny&&!r.includes(hi))r[3]=hi;return r};/* only the high picture knows the roof */
  function pick(cam,w,dt,now){const wish=nearest(cam,w,0),soon=nearest([cam[0]+trail[0]*1.3,cam[1]+trail[1]*1.3,cam[2]],w,0).slice(0,2),list=nearest(cam,w,4);
   const mine=slots.filter(k=>k.w===w);for(const k of mine)if(!k.s||!list.includes(k.s)){k.g-=dt*4;if(k.g<=0||!k.s){const n=list.find(s=>!mine.some(q=>q.s===s));k.s=n||k.s;k.g=0}}else k.g=Math.min(1,k.g+dt*4);
   let b=0;const need=[...new Set([wish[0],soon[0],...wish.slice(1,phone?3:4),...(phone?[]:soon)])].filter(Boolean);for(const s of need)s.used=now;need.forEach((s,i)=>want(s,!i));for(const s of list){if(!s.cube&&b++<1)seeFrom(s);if(s.full&&s.cube&&s.age<1)s.age=Math.min(1,s.age+dt*1.7)}
@@ -99,7 +97,7 @@ export async function house(canvas,{base='./',plot=true,phone=matchMedia('(point
   const is=[...cam,v.yaw,v.pitch,v.rise,v.gain,fy].map(n=>n.toFixed(5))+'|'+w+'|'+h+'|'+slots.map(q=>q.s?[q.s.id,q.g.toFixed(3),q.s.age||0,!!q.s.cube,!!q.s.full]:0);if(is===was&&(m<=0||m>=1))return;was=is;draw.n=(draw.n||0)+1;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(.03,.02,.02,1);gl.depthMask(true);gl.colorMask(true,true,true,true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);
   worlds.forEach((k,i)=>{const H=k==='h'?1:0,part=worlds.length>1&&H;if(i)gl.clear(gl.DEPTH_BUFFER_BIT);act[k].forEach((q,j)=>{gl.activeTexture(gl.TEXTURE0+j);gl.bindTexture(gl.TEXTURE_2D,q.s?(q.s.full&&q.s.age>=.0?q.s.full:q.s.tiny):null);gl.activeTexture(gl.TEXTURE4+j);gl.bindTexture(gl.TEXTURE_CUBE_MAP,q.s?.cube||null)});
-   const C=act[k].flatMap(q=>q.s?q.s.c:[0,0,0]),G=act[k].map(q=>q.s?.cube?Math.max(0,q.g):0),F=act[k].map(q=>q.s?.full?q.s.age*q.s.age*(3-2*q.s.age):0),sk=1-Math.max(0,...act[k].map((q,i)=>Math.min(1,Math.max(0,(F[i]-.5)*2)))),common=P=>{gl.useProgram(P.p);gl.uniform1f(P.u.sketch,sk);gl.uniform3fv(P.u.cam,cam);gl.uniform3fv(P.u.C,C);gl.uniform1fv(P.u.G,G);gl.uniform1fv(P.u.full,F);gl.uniform1f(P.u.gain,v.gain);gl.uniform1f(P.u.isHouse,H);gl.uniform1f(P.u.rise,v.rise);gl.uniform4fv(P.u.hbox,HB);gl.uniform1f(P.u.mixv,part?m:1)};
+   const C=act[k].flatMap(q=>q.s?q.s.c:[0,0,0]),G=act[k].map(q=>q.s?.cube?Math.max(0,q.g):0),F=act[k].map(q=>q.s?.full?q.s.age*q.s.age*(3-2*q.s.age):0),common=P=>{gl.useProgram(P.p);gl.uniform3fv(P.u.cam,cam);gl.uniform3fv(P.u.C,C);gl.uniform1fv(P.u.G,G);gl.uniform1fv(P.u.full,F);gl.uniform1f(P.u.gain,v.gain);gl.uniform1f(P.u.isHouse,H);gl.uniform1f(P.u.rise,v.rise);gl.uniform4fv(P.u.hbox,HB);gl.uniform1f(P.u.mixv,part?m:1)};
    if(part){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}else gl.disable(gl.BLEND);
    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.colorMask(false,false,false,false);gl.bindVertexArray(M[k].vao);gl.useProgram(pPre.p);gl.uniform3fv(pPre.u.lo,LO);gl.uniform3fv(pPre.u.sz,SZ);gl.uniformMatrix4fv(pPre.u.pv,false,pv);gl.uniform1f(pPre.u.rise,H?v.rise:99);gl.uniform4fv(pPre.u.hbox,HB);gl.drawElements(gl.TRIANGLES,M[k].n,gl.UNSIGNED_INT,0);
    gl.colorMask(true,true,true,true);gl.depthMask(false);gl.depthFunc(gl.EQUAL);common(pMain);gl.uniform3fv(pMain.u.lo,LO);gl.uniform3fv(pMain.u.sz,SZ);gl.uniformMatrix4fv(pMain.u.pv,false,pv);gl.drawElements(gl.TRIANGLES,M[k].n,gl.UNSIGNED_INT,0);

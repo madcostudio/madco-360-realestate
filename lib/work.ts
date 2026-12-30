@@ -5,6 +5,6 @@ export const PROJECTS: Project[] = [
   { id: 'sky', name: 'The large flat', size: '3 bedrooms, inside the tower', line: 'Green marble, walnut and a long balcony with the city below. Every room is walkable.', image: '/work/p-sky.jpg', go: 'Walk inside', ready: true },
   { id: 'compact', name: 'The compact flat', size: '1 bedroom', line: 'A small home that has to feel big. A buyer can check that alone, on their phone.', image: '/work/p-compact.jpg', go: 'Walk inside', ready: true },
   { id: 'villas', name: 'The villa layout', size: '22 homes, a pool and a clubhouse', line: 'For plots and gated layouts. The road plan is our own; each home is the house below.', image: '/work/p-villas.jpg', go: 'See the layout', ready: true },
-  { id: 'house', name: 'The single house', size: '2 bedrooms, 84 m²', line: 'Stand on the empty plot and watch the house rise from its plan.', image: '/work/porch.jpg', go: 'Walk the house', ready: true },
+  { id: 'house', name: 'The single house', size: '2 bedrooms, 84 m²', line: 'Watch the house rise from its plan, then walk every room.', image: '/work/porch.jpg', go: 'Walk the house', ready: true },
 ];
 export const WHATSAPP = (text: string) => `https://wa.me/919997555360?text=${encodeURIComponent(text)}`;
