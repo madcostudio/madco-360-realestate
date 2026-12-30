@@ -22,6 +22,10 @@ const nextConfig = {
   },
   // Ensure trailing slashes match SEO preferences
   trailingSlash: false,
+  async redirects() {
+    // the old sample listings are gone; send their links to the front page
+    return ['/search', '/property/:path*', '/owner/:path*', '/dashboard', '/homes-in-:city'].map((source) => ({ source, destination: '/', permanent: false }));
+  },
 };
 
 export default nextConfig;

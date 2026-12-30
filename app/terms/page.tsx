@@ -13,10 +13,10 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="font-serif font-bold text-lg text-slate-900">1. Platform Nature &amp; RERA Disclaimer</h2>
           <p>
-            Mad.co Estates (operated by Mad.co Studio) functions strictly as an interactive visual media marketplace and advertising facilitator connecting property owners, builders, and prospective buyers. Mad.co Estates is <strong>not a real estate broker, agent, or developer</strong> under the Real Estate (Regulation and Development) Act, 2016 (RERA).
+            Mad.co Estates is a service of Mad.co Studio. We make 3D walk-throughs, pictures and 360° tours for builders, architects and owners. We do not list, sell or rent property and are <strong>not a real estate broker, agent, or developer</strong> under the Real Estate (Regulation and Development) Act, 2016 (RERA).
           </p>
           <p>
-            All property information, pricing, carpet area measurements, and availability are provided by third-party property owners or verified via Mad.co 360° capture shoots. Users are advised to independently verify RERA registration numbers, title deeds, and legal approvals before entering financial transactions.
+            Walk-throughs and renders are artist&apos;s impressions made from drawings supplied by the client. Sizes, finishes and views in the completed building may differ. Check the approved plans and the RERA registration before you buy.
           </p>
         </section>
 
@@ -28,14 +28,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-serif font-bold text-lg text-slate-900">3. Information Technology Act, 2000 Compliance</h2>
-          <p>
-            As an intermediary under Section 79 of the Information Technology Act, 2000, Mad.co Estates enforces strict moderation standards. Any fraudulent, misleading, or unauthorized property listing will be removed within 24 hours of receiving a verified takedown notice at <code>legal@madco.in</code>.
-          </p>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="font-serif font-bold text-lg text-slate-900">4. Governing Law &amp; Jurisdiction</h2>
+          <h2 className="font-serif font-bold text-lg text-slate-900">3. Governing Law &amp; Jurisdiction</h2>
           <p>
             These Terms shall be governed by and construed in accordance with the laws of India. Any disputes arising out of or in connection with this platform shall be subject to the exclusive jurisdiction of the competent courts in Karnataka, India.
           </p>

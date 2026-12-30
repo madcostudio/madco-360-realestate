@@ -1,72 +1,27 @@
-import type { Metadata } from 'next';
-import { Inter, Playfair_Display, Space_Grotesk } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Anton, Geist } from 'next/font/google';
 import './globals.css';
-import { Navbar } from '@/components/navbar';
-import { Footer } from '@/components/footer';
-import { LocationProvider } from '@/lib/location-context';
-import { LocationIpToast } from '@/components/location-ip-toast';
-import { InteractiveCursor } from '@/components/interactive-cursor';
-import { CinematicLoader } from '@/components/cinematic-loader';
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-});
+const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton' });
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
 
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  variable: '--font-playfair',
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  variable: '--font-space',
-});
+const title = 'Walk through it before it is built | MAD.Co Estates';
+const description = 'Send one floor plan. Your buyer walks through the home on their phone, long before the first brick. By MAD.Co Studio, Mangaluru.';
 
 export const metadata: Metadata = {
-  title: 'Mad.co Estates — 360° Real Estate Marketplace',
-  description: 'Explore 100% verified luxury penthouses and real estate across India with spherical 360° virtual walkthroughs.',
+  title,
+  description,
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://estates.madco.in'),
-  icons: {
-    icon: [
-      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
-      { url: '/icon.png?v=2', sizes: '512x512', type: 'image/png' },
-    ],
-    apple: [
-      { url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' },
-    ],
-  },
-  openGraph: {
-    title: 'Mad.co Estates — 360° Real Estate Marketplace',
-    description: 'Immersive spherical walkthroughs of verified luxury homes across India.',
-    siteName: 'Mad.co Estates',
-    locale: 'en_IN',
-    type: 'website',
-  },
+  alternates: { canonical: '/' },
+  openGraph: { title, description, siteName: 'MAD.Co Estates', locale: 'en_IN', type: 'website', images: ['/work/share.jpg'] },
+  twitter: { card: 'summary_large_image', images: ['/work/share.jpg'] },
 };
+export const viewport: Viewport = { themeColor: '#170d09', viewportFit: 'cover' };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${playfair.variable} ${spaceGrotesk.variable}`}>
-      <body suppressHydrationWarning className="bg-[#060608] text-slate-900 min-h-screen flex flex-col antialiased selection:bg-sky-200 selection:text-sky-950 film-grain">
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <LocationProvider>
-          <CinematicLoader />
-          <InteractiveCursor />
-          <Navbar />
-          <div id="main-content" className="flex-1">
-            {children}
-          </div>
-          <LocationIpToast />
-          <Footer />
-        </LocationProvider>
-      </body>
+    <html lang="en" className={`${anton.variable} ${geist.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

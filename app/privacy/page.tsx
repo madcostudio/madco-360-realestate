@@ -16,9 +16,8 @@ export default function PrivacyPage() {
             In compliance with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, Mad.co Estates collects personal data solely for specified, explicit, and legitimate purposes:
           </p>
           <ul className="list-disc pl-5 space-y-1">
-            <li><strong>Lead Enquiries:</strong> Full Name, Mobile Phone Number, and Message transmitted to property sellers upon your explicit request.</li>
-            <li><strong>Location Data:</strong> Selected City, Latitude, Longitude, and Search Radius stored locally in your browser (<code>localStorage</code>) to customize property distances and results.</li>
-            <li><strong>Authentication:</strong> Email Address and Profile metadata managed securely via Supabase Auth.</li>
+            <li><strong>Lead Enquiries:</strong> Full Name, Mobile Phone Number, and Message used only to reply to you.</li>
+            <li><strong>Studio sign-in (our team only):</strong> Email Address and Profile metadata managed securely via Supabase Auth.</li>
           </ul>
         </section>
 
@@ -32,7 +31,7 @@ export default function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="font-serif font-bold text-lg text-slate-900">3. Cookies &amp; Local Storage Disclosure</h2>
           <p>
-            Mad.co Estates uses functional cookies and browser local storage to preserve your location preferences, active filters, and session tokens. No third-party tracking cookies or advertising scripts are deployed on this platform.
+            Mad.co Estates uses cookies only to keep our own team signed in. No third-party tracking cookies or advertising scripts are deployed on this platform.
           </p>
         </section>
       </div>

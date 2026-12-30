@@ -1,84 +1,93 @@
 import Link from 'next/link';
-import { ShowreelDemoSection } from '@/components/showreel-demo-section';
-import { WhyMadcoSection } from '@/components/why-madco-section';
-import { MangaloreNeighborhoodsSection } from '@/components/mangalore-neighborhoods-section';
-import { OwnerCtaBand } from '@/components/owner-cta-band';
-import { getFeaturedProperties } from '@/lib/supabase/queries';
-import { Compass, ArrowRight } from 'lucide-react';
-import { PropertyCard } from '@/components/property-card';
-import { isSampleHome } from '@/lib/sample';
-import { MadWalkOpening } from '@/components/mad-walk-opening';
-import { ScrollRevealWrapper } from '@/components/scroll-reveal-wrapper';
+import { BeforeAfter, House } from '@/components/pitch';
+import { WHATSAPP, WORK } from '@/lib/work';
+import './pitch.css';
 
-export const revalidate = 0;
+const PLAN = WHATSAPP('Hi MAD.Co, I have a floor plan. Can you make it walkable?');
 
-export default async function HomePage() {
-  const featuredProperties = await getFeaturedProperties();
+const GET = [
+  { title: 'A link they can walk', text: 'Opens on a phone. No app, no headset, nothing to install. Your sales team sends it on WhatsApp.', image: '/work/living.jpg', alt: 'Living room with a yellow sofa, seen from the doorway' },
+  { title: 'Every room, to your sizes', text: 'We build from the drawing, then check each room against it. Its size shows as you walk in.', image: '/work/bedroom.jpg', alt: 'Main bedroom with fluted headboard and warm lamps' },
+  { title: 'Pictures for everything else', text: 'The same house gives you brochure stills, hoardings and a vertical film. One job, not four.', image: '/work/kitchen.jpg', alt: 'Kitchen with sage cabinets and a long counter' },
+];
 
+const DIFFERENT = [
+  ['A 3D video', 'Someone else decides where you look.', 'You turn left when you want to turn left.'],
+  ['Still renders', 'They show the best corner.', 'You can check every corner.'],
+  ['A brochure', 'The buyer has to imagine the size.', 'They cross the room and feel it.'],
+  ['A sample flat', 'It needs a building and a visit.', 'It needs a drawing and a phone.'],
+];
+
+const STEPS = [
+  ['Send one floor plan', 'A PDF or a clear photo is enough to start. Your drawings stay yours.'],
+  ['Approve it in writing', 'You sign off sizes, doors, windows and finishes before we make it look good.'],
+  ['We build and light it', 'Two rounds of changes are included.'],
+  ['You get one link', 'With your RERA number and “Artist’s impression” on it.'],
+];
+
+export default function Pitch() {
   return (
-    <main className="min-h-screen relative overflow-x-hidden">
-      <h1 className="sr-only">Walk through your next home before you visit it</h1>
+    <main className="pitch">
+      <h1 className="sr">Walk through a home before it is built</h1>
+      <section id="walk" className="walk" aria-label="Walk through the demo house"><House /></section>
 
-      {/* ── 1. MAD WALK OPENING — Full-screen 3D opening ── */}
-      <MadWalkOpening />
+      <section className="open">
+        <h2>Your buyer can&apos;t read a floor plan. They can walk through a door.</h2>
+        <p>You sell homes that don&apos;t exist yet. Today a family in Dubai gets a drawing and a promise. We turn that drawing into a place they can stand in.</p>
+      </section>
 
-      {/* ── 2. FEATURED PROPERTIES GRID — Real homes straight after the opening ── */}
-      <section id="homes" className="relative z-10 bg-ink-950 py-16 sm:py-24 px-4 sm:px-12">
-        <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12">
-          <ScrollRevealWrapper variant="fade-up">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-white/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-sky-200/60 shadow-luxury-md">
-              <div>
-                <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-100/90 border border-sky-200 text-sky-800 text-xs font-bold uppercase tracking-wider mb-2 sm:mb-3 shadow-2xs">
-                  <Compass className="w-3.5 h-3.5 text-sky-600 animate-spin-slow" />
-                  <span>{featuredProperties.every(isSampleHome) ? 'Sample Homes' : 'Verified Portfolios'}</span>
-                </div>
-                <h2 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 leading-tight">
-                  Featured 360° Walkthrough Listings
-                </h2>
-              </div>
-              <Link
-                href="/search"
-                className="text-xs font-bold text-sky-700 hover:text-sky-900 hover:underline flex items-center space-x-1 self-start sm:self-auto"
-              >
-                <span>Explore All Properties</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </ScrollRevealWrapper>
+      <section className="wide"><BeforeAfter /><p className="cap">One plot, one drawing, one evening. Drag it.</p></section>
 
-          <ScrollRevealWrapper variant="fade-scale" stagger={0.15}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-              {featuredProperties.map((property) => (
-                <PropertyCard key={property.id} property={property} imageHeight="h-56 sm:h-72" />
-              ))}
-            </div>
-          </ScrollRevealWrapper>
+      <section className="get">
+        <h2>One floor plan in. All of this out.</h2>
+        {GET.map((g) => (
+          <article key={g.title}>
+            <img src={g.image} alt={g.alt} width={2000} height={1240} loading="lazy" />
+            <div><h3>{g.title}</h3><p>{g.text}</p></div>
+          </article>
+        ))}
+      </section>
+
+      <section className="diff">
+        <h2>Already have a 3D video? Keep it.</h2>
+        <p className="lead">A video shows your building. This lets a buyer choose where to go in it.</p>
+        <table>
+          <thead><tr><th scope="col">What buyers get now</th><th scope="col">What it does</th><th scope="col">What walking adds</th></tr></thead>
+          <tbody>{DIFFERENT.map(([a, b, c]) => <tr key={a}><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>)}</tbody>
+        </table>
+      </section>
+
+      <section className="steps">
+        <h2>How it goes</h2>
+        <ol>{STEPS.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol>
+      </section>
+
+      <section className="work" id="work">
+        <h2>Our work</h2>
+        <p className="lead">We are new at this and we say so. What you see here is ours, start to finish.</p>
+        <div className="grid">
+          {WORK.map((w) => (
+            <a key={w.name} href={w.href} className="card"><img src={w.image} alt="" width={2000} height={1240} loading="lazy" /><span><b>{w.name}</b><small>{w.kind}. {w.line}</small></span></a>
+          ))}
+          <a className="card yours" href={PLAN} target="_blank" rel="noopener"><svg viewBox="0 0 200 124" aria-hidden="true"><path d="M20 104V20H96M118 20H180V62M180 84V104H122M100 104H20M96 20V48M96 66V104M96 62H140M158 62H180" /></svg><span><b>Yours goes here</b><small>Send one floor plan and we start with you.</small></span></a>
         </div>
       </section>
 
-      {/* ── 3. SHOWREEL / 360° DEMO ── */}
-      <ShowreelDemoSection />
+      <section className="next">
+        <div><h2>Next, a headset</h2><p>The house is built at real size, so the step after the phone is standing inside it in VR at your sales office. That is our second phase. It isn&apos;t ready, so we don&apos;t sell it yet.</p></div>
+      </section>
 
-      {/* ── 4. WHY MAD.CO 360° WINS ── */}
-      <div className="relative z-10 bg-ink-950">
-        <ScrollRevealWrapper variant="blur-in">
-          <WhyMadcoSection />
-        </ScrollRevealWrapper>
-      </div>
+      <section className="end">
+        <h2>Got a drawing?</h2>
+        <p>Send one floor plan. We&apos;ll reply with what we can build and what it costs.</p>
+        <a className="go" href={PLAN} target="_blank" rel="noopener">Send your floor plan</a>
+      </section>
 
-      {/* ── 5. PRIME LOCALITIES & NEIGHBORHOODS ── */}
-      <div className="relative z-10 bg-ink-950">
-        <ScrollRevealWrapper variant="fade-up">
-          <MangaloreNeighborhoodsSection />
-        </ScrollRevealWrapper>
-      </div>
-
-      {/* ── 6. OWNER CTA BAND ── */}
-      <div className="relative z-10 bg-ink-950">
-        <ScrollRevealWrapper variant="fade-scale">
-          <OwnerCtaBand />
-        </ScrollRevealWrapper>
-      </div>
+      <footer>
+        <p>MAD.Co Estates, by <a href="https://madco.in">MAD.Co Studio</a>, Mangaluru. WhatsApp <a href={PLAN}>99975 55360</a></p>
+        <p>The demo house is an artist&apos;s impression, not a project for sale. Plan: Swiss Dwellings, Archilyse AG, CC BY 4.0, adapted.</p>
+        <p><Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link></p>
+      </footer>
     </main>
   );
 }
