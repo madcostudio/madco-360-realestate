@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { type Live, liveTower, TOP_FLOOR } from '@/lib/live-tower';
-import { ready } from '@/lib/work';
-import { openTower, walkHome } from './pitch';
+import { walkHome } from './pitch';
 
 // Five photo-real views of one township (render/town, build/town.py). A tap flies there.
 const V = [
-  { id: 'home', name: 'Home', h: 'Sell it before it stands.', p: 'Send one floor plan. Your buyers fly round the building and walk through the home, on their phone.', at: '66% 50%', to: [50, 50] },
+  { id: 'home', name: 'Home', h: 'Walk through it before it\u2019s built.', p: 'Pick any floor on the tower and step inside.', at: '66% 50%', to: [50, 50] },
   { id: 'tower', name: 'Tower', h: 'The tower', p: 'Every flat opens to a balcony. Step into one.', at: '62% 50%', to: [62, 34] },
   { id: 'pool', name: 'Pool', h: 'The pool', p: 'Lit from below, with the palms behind it.', at: '74% 50%', to: [43.5, 81] },
   { id: 'courts', name: 'Court', h: 'The tennis court', p: 'Floodlit, so the evening game goes on.', at: '34% 50%', to: [29, 77] },
@@ -40,9 +39,9 @@ export function Opening({ plan }: { plan: string }) {
     try {
       live.current = calm ? null : liveTower(canvas, box.current!, '/town/live', (n, x, y) => {
         box.current!.style.cursor = n ? 'pointer' : ''; label.hidden = !n;
-        if (n) { label.textContent = `Floor ${n}. Click to choose`; label.style.transform = `translate(${Math.min(x + 18, innerWidth - 230)}px, ${y - 52}px)`; }
+        if (n) { label.textContent = `Floor ${n}`; label.style.transform = `translate(${Math.min(x + 18, innerWidth - 130)}px, ${y - 52}px)`; }
       });
-    } catch { live.current = null; }
+    } catch { live.current = null; } // only a browser without any canvas gets the still picture
     const alive = async (i: number) => { const l = live.current; if (!l) return; try { if ((await l.show(V[i].id, parseFloat(V[i].at) / 100)) && !dead && now === i && !busy) { S[i].view.append(canvas); l.run(seen); } else l.run(false); } catch { /* the still picture stays */ } };
     const run = (e: HTMLElement, f: Keyframe[], ms: number, easing: string) => e.animate(f, { duration: ms, easing, fill: 'forwards' });
     // down through the clouds, the tower goes up, the camera curves round it. The view under it is the same picture, so a tap can leave it at any time
@@ -135,15 +134,14 @@ export function Opening({ plan }: { plan: string }) {
         {said === 0 ? <h1>{v.h}</h1> : <h2>{v.h}</h2>}
         <p>{v.p}</p>
         <div className="acts">
-          {said === 1 && <button type="button" className="go red" onClick={(e) => (ready('sky') ? walkHome('sky', plan, e.currentTarget) : openTower(e.currentTarget))}>{ready('sky') ? 'Walk a sample flat' : 'Open the live tower'}</button>}
-          {said === 0 && <a className="go red" href={plan} target="_blank" rel="noopener">Send your floor plan</a>}
-          {said === 0 && <button type="button" className="go pale" onClick={() => setFloor(12)}>Pick a floor</button>}
+          {said < 2 && <button type="button" className="go red" onClick={(e) => walkHome('sky', plan, e.currentTarget)}>Walk in</button>}
+          {said === 0 && <a className="go plain" href={plan} target="_blank" rel="noopener">Send your floor plan</a>}
         </div>
       </div>
       {floor != null && (
         <div className="card" aria-live="polite">
           <b>Floor {floor}</b>
-          <p>3 bedrooms and a long balcony. In this demo the same flat opens on every floor.</p>
+          <p>3 bedrooms, sea view</p>
           <div className="acts">
             <button type="button" className="go red" onClick={(e) => inside(e.currentTarget)}>Go inside</button>
             <span><button type="button" aria-label="One floor down" disabled={floor <= 1} onClick={() => setFloor(floor - 1)}>&darr;</button><button type="button" aria-label="One floor up" disabled={floor >= TOP_FLOOR} onClick={() => setFloor(floor + 1)}>&uarr;</button></span>

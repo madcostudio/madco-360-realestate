@@ -32,17 +32,6 @@ function overlay(cls: string, back?: Element | null) {
   return { el, close };
 }
 
-/** Kadalu Heights itself, live: pick a floor, pick a flat, step inside. The files are in public/kadalu. */
-export function openTower(back?: Element | null) {
-  const o = overlay('tower-live', back);
-  if (!o) return;
-  const frame = Object.assign(document.createElement('iframe'), { src: '/kadalu/index.html', title: 'Kadalu Heights, live. Choose a floor and a flat, then step inside.' });
-  const shut = Object.assign(document.createElement('button'), { className: 'shut', type: 'button', textContent: 'Close the building' });
-  shut.onclick = o.close;
-  o.el.append(frame, shut);
-  frame.onload = () => frame.contentWindow?.focus();
-}
-
 /** Walks a home. The films and pictures live in public/walk/<id>, made by build/stroll.py. */
 export function walkHome(id: Project['id'], plan: string, back?: Element | null) {
   const o = overlay('house', back);
@@ -55,11 +44,6 @@ export function walkHome(id: Project['id'], plan: string, back?: Element | null)
     .then((m) => m.walk(o.el, { base: `/walk/${id}/`, title, plan, onLeave: leave }))
     .then((a) => { if (gone) a.stop(); else api = a; })
     .catch(() => { if (!gone) { o.el.textContent = 'This walk could not open here. Please try again on a good connection.'; setTimeout(leave, 4000); } });
-}
-
-/** The balcony picture behind the phone section. */
-export function Balcony() {
-  return <picture><source media="(max-aspect-ratio: 85/100)" srcSet="/town/flat-tall.webp" /><img src="/town/flat-2560.webp" srcSet="/town/flat-1920.webp 1920w, /town/flat-2560.webp 2560w, /town/flat-3840.webp 3840w, /town/flat-5120.webp 5120w" sizes="max(100vw, 178vh)" alt="A lit living room behind an open balcony, high above palms and the sea" loading="lazy" /></picture>;
 }
 
 type Cell = { id: string; no: number; b: number[] };
@@ -123,25 +107,21 @@ export function Villas({ plan }: { plan: string }) {
         </div>
       )}
       <div className="title">
-        <h2>Selling plots? Show the whole layout.</h2>
-        <p>Tap a villa to choose it.</p>
+        <h2>Or choose a villa</h2>
         <p className="note">{NOTE}</p>
       </div>
     </div>
   );
 }
 
-/** Plan on one side, the finished place on the other. */
-export function Projects({ plan }: { plan: string }) {
-  const open = (p: Project, el: HTMLElement) => walkHome(p.id, plan, el);
-  return PROJECTS.filter((p) => p.ready).map((p, i) => (
-    <article key={p.id} id={i ? undefined : 'walk'} className="project">
-      <button type="button" className="shot" onClick={(e) => open(p, e.currentTarget)} aria-label={`${p.name}: ${p.go}`}><img src={p.image} alt="" width={1600} height={1000} loading="lazy" /></button>
-      <div>
-        <img className="plan" src={`/work/plan-${p.id}.svg`} alt={`Floor plan of ${p.name.toLowerCase()}`} loading="lazy" />
-        <h3>{p.name}</h3><b>{p.size}</b><p>{p.line}</p>
-        <button type="button" className="go red" onClick={(e) => open(p, e.currentTarget)}>{p.go}</button>
-      </div>
-    </article>
-  ));
+/** The homes as pictures that lean with the cursor. The whole picture opens the walk. */
+export function Homes({ plan }: { plan: string }) {
+  const lean = (e: React.PointerEvent<HTMLElement>) => { if (e.pointerType !== 'mouse') return; const b = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--x', `${(0.5 - (e.clientX - b.left) / b.width) * 7}%`); e.currentTarget.style.setProperty('--y', `${(0.5 - (e.clientY - b.top) / b.height) * 5}%`); };
+  const rest = (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.style.removeProperty('--x'); e.currentTarget.style.removeProperty('--y'); };
+  return <div className="cards">{PROJECTS.filter((p) => p.ready).map((p, i) => (
+    <button key={p.id} id={i ? undefined : 'walk'} type="button" className="home" onClick={(e) => walkHome(p.id, plan, e.currentTarget)} onPointerMove={lean} onPointerLeave={rest}>
+      <span className="pic"><img src={p.image} alt="" width={1600} height={1000} loading="lazy" /></span>
+      <span className="name"><b>{p.name}</b>{p.size}</span><span className="in">Walk in</span>
+    </button>
+  ))}</div>;
 }
