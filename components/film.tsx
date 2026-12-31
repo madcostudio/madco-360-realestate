@@ -71,7 +71,7 @@ export function Film({ plan }: { plan: string }) {
               </div>
             );
           })}
-          <nav aria-label="Scenes">{S.map((s, i) => <button key={s.id} type="button" aria-current={here === i} onClick={() => jump.current(i)}><span>{s.name}</span></button>)}</nav>
+          <nav aria-label="Scenes">{S.map((s, i) => <button key={s.id} type="button" aria-label={s.name} aria-current={here === i} onClick={() => jump.current(i)}><span>{s.name}</span></button>)}</nav>
           <button type="button" className="play" onClick={() => play.current()}>{playing ? 'Stop' : 'Play the film'}</button>
           <small>Artist&rsquo;s impression of our own concept. Not for sale.</small>
         </div>
