@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { House, Projects, Rise, Tower, Villas } from '@/components/pitch';
+import { Projects, Tower, Villas } from '@/components/pitch';
 import { Opening } from '@/components/town';
-import { ready, WHATSAPP } from '@/lib/work';
+import { WHATSAPP } from '@/lib/work';
 import './pitch.css';
 
 const PLAN = WHATSAPP('Hi MAD.Co, I have a floor plan. Can you make it walkable?');
@@ -17,7 +17,6 @@ export default function Pitch() {
   return (
     <main className="pitch">
       <Opening plan={PLAN} />
-      <Rise plan={PLAN} />
 
       <section className="open">
         <h2>Your buyer can&apos;t read a floor plan. They can walk through a door.</h2>
@@ -34,9 +33,7 @@ export default function Pitch() {
         <Projects plan={PLAN} />
       </section>
 
-      {ready('villas') && <section id="villas" className="walk" aria-label="Turn the villa layout and choose a villa"><Villas plan={PLAN} /></section>}
-
-      {ready('house') && <section id="walk" className="walk" aria-label="Walk through the demo house"><House plan={PLAN} /></section>}
+      <section id="villas" className="walk" aria-label="The villa layout: choose a villa"><Villas plan={PLAN} /></section>
 
       <section className="steps">
         <h2>How it goes</h2>

@@ -7,12 +7,14 @@ import { openTower, walkHome } from './pitch';
 // Five photo-real views of one township (render/town, build/town.py). A tap flies there.
 // shortcut: the flight is a zoom with ready-made motion blur; swap in short clips once the owner approves them.
 const V = [
-  { id: 'home', name: 'Home', h: 'Sell it before it stands.', p: 'Send one floor plan. Your buyers fly round the building and walk through the home, on their phone.', at: '56% 50%', to: [50, 50] },
+  { id: 'home', name: 'Home', h: 'Sell it before it stands.', p: 'Send one floor plan. Your buyers fly round the building and walk through the home, on their phone.', at: '66% 50%', to: [50, 50] },
   { id: 'tower', name: 'Tower', h: 'The tower', p: 'Every flat opens to a balcony. Step into one.', at: '62% 50%', to: [62, 34] },
   { id: 'pool', name: 'Pool', h: 'The pool', p: 'Lit from below, with the palms behind it.', at: '74% 50%', to: [43.5, 81] },
   { id: 'courts', name: 'Court', h: 'The tennis court', p: 'Floodlit, so the evening game goes on.', at: '34% 50%', to: [29, 77] },
   { id: 'garden', name: 'Garden', h: 'The garden', p: 'A slow path, flowering trees and a bench.', at: '34% 50%', to: [36, 91] },
 ];
+/** second at which the building stands and the camera only sways (build/clouds/index.html END) */
+const SWAY = 11.5;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function Opening({ plan }: { plan: string }) {
@@ -37,8 +39,8 @@ export function Opening({ plan }: { plan: string }) {
       };
     });
     const run = (e: HTMLElement, f: Keyframe[], ms: number, easing: string) => e.animate(f, { duration: ms, easing, fill: 'forwards' });
-    // the drop through the clouds; its last picture is this view, so taking it away shows no join
-    const drop = el.querySelector('video')!, size = need > 2800 && !matchMedia('(pointer: coarse)').matches ? 'big' : 'wide';
+    // down through the clouds, the tower goes up, the camera curves round it. The view under it is the same picture, so a tap can leave it at any time
+    const drop = el.querySelector('video')!, size = innerWidth / innerHeight < 0.85 ? 'tall' : need > 2800 && !matchMedia('(pointer: coarse)').matches ? 'big' : 'wide';
     let landed = false, slow = 0;
     const land = () => { if (landed) return; landed = true; clearTimeout(slow); drop.remove(); if (now === 0 && !busy) S[0].drift(true); };
     const go = async (i: number) => {
@@ -80,7 +82,7 @@ export function Opening({ plan }: { plan: string }) {
     if (calm) land();
     else {
       drop.poster = `/town/drop-${size}.jpg`; drop.src = `/town/drop-${size}.mp4`;
-      drop.onended = drop.onerror = land;
+      drop.onended = () => { drop.currentTime = SWAY; drop.play().catch(() => {}); }; drop.onerror = land;
       slow = window.setTimeout(land, 5000); // a slow line gets the picture instead
       drop.onplaying = () => clearTimeout(slow);
       drop.play().catch((e) => { if (e.name === 'NotAllowedError') land(); });
@@ -113,6 +115,7 @@ export function Opening({ plan }: { plan: string }) {
         ))}
       </div>
       <div className="shade" />
+      <a className="studio" href="https://madco.in">madco.in</a>
       <div className={`words${quiet ? ' out' : ''}`} aria-live="polite">
         {said === 0 ? <h1>{v.h}</h1> : <h2>{v.h}</h2>}
         <p>{v.p}</p>
