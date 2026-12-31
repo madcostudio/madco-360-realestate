@@ -1,4 +1,4 @@
-// Walk a home: at every stop a crisp all-round picture you can look around in, and between the stops a real film. Nothing is stretched. Pictures and films: build/stroll.py, build/walkfiles.py
+// Walk a home: at every stop a crisp all-round picture you can look around in; between the stops a real film, or (films:false in walk.json) a turn to the door and a fade. Nothing is stretched. Pictures and films: build/stroll.py, build/walkfiles.py
 const R=Math.PI/180,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,near=(a,b)=>((b-a+540)%360+360)%360-180,smooth=t=>t*t*(3-2*t),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const FV=2*Math.atan(Math.tan(46*R)*9/16)/R; // the film sees 92 degrees across, 60 up and down
 const VS=`#version 300 es
@@ -28,7 +28,7 @@ export async function walk(el,{base,title,plan,onLeave,leave='Back to the page'}
  const show=(t,fade)=>{A=B||t;B=t;mixv=fade?0:1;dirty=true};
  const sharp=async i=>{const t=await load(i,size);if(!dead&&here===i&&t&&B!==t)show(t,true)};
  // ---- films between the stops
- const films=new Map(),fetchLeg=i=>{if(!films.has(i))films.set(i,fetch(`${base}l/${i}-${small?'s':'l'}.mp4`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{films.delete(i);return null}));return films.get(i)};
+ const films=new Map(),fetchLeg=i=>{if(M.films===false)return Promise.resolve(null);if(!films.has(i))films.set(i,fetch(`${base}l/${i}-${small?'s':'l'}.mp4`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{films.delete(i);return null}));return films.get(i)};
  const cam=(y,p)=>{const a=y*R,b=p*R,c=Math.cos(b);return{F:[Math.sin(a)*c,Math.cos(a)*c,Math.sin(b)],X:[Math.cos(a),-Math.sin(a),0],U:[-Math.sin(a)*Math.sin(b),-Math.cos(a)*Math.sin(b),c]}};
  const ratio=()=>cv.clientWidth/cv.clientHeight,filmFov=()=>ratio()>16/9?2*Math.atan(Math.tan(46*R)/ratio())/R:FV,restFov=()=>ratio()<1?78:filmFov();
  function draw(){const d=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}if(!B)return;const c=cam(yaw,pitch),k=Math.tan(fov*R/2);gl.viewport(0,0,w,h);gl.uniform3fv(L.F,c.F);gl.uniform3fv(L.X,c.X);gl.uniform3fv(L.U,c.U);gl.uniform2f(L.k,k*w/h,k);gl.uniform1f(L.m,mixv);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,A);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,B);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -42,10 +42,13 @@ export async function walk(el,{base,title,plan,onLeave,leave='Back to the page'}
  const swing=(to,p,f,ms)=>new Promise(r=>{const a=yaw,d=near(yaw,to),q=pitch,g=fov;if(calm||ms<20){yaw=to;pitch=p;fov=f;dirty=true;r();return}ease_={t:0,ms,go:k=>{yaw=a+d*k;pitch=q+(p-q)*k;fov=g+(f-g)*k},done:r}});
  const ready=()=>{fetchLeg(here);if(here<N)load((here+1)%N,1024).then(()=>load((here+1)%N,size)).catch(()=>{});tidy([here,(here+1)%N])};
  async function arrive(i){here=i;at=0;const s=M.stops[i];label();pin(s.x,s.y,yaw);busy=false;ready();sharp(i).catch(()=>{});await swing(s.look,-3,restFov(),1500)}
- async function on(){if(busy||!M.legs[here])return;busy=true;el.classList.add('going');spin=0;const i=here,g=M.legs[i],to=(i+1)%N,url=await fetchLeg(i);if(dead)return;if(!url||calm){busy=false;el.classList.remove('going');return jump(to)}
+ async function on(){if(busy||!M.legs[here])return;busy=true;el.classList.add('going');spin=0;const i=here,g=M.legs[i],to=(i+1)%N,url=await fetchLeg(i);if(dead)return;if(!url||calm){return calm?(busy=false,el.classList.remove('going'),jump(to)):step(g,to)}
   const first=g.path[0],end=g.path.at(-1),turnT=swing(first[2],-3,filmFov(),Math.max(350,Math.min(1300,Math.abs(near(yaw,first[2]))*9)));if(film.dataset.leg!==String(i)){film.src=url;film.dataset.leg=i;film.load()}const pic=load(to,1024).then(()=>load(to,size)).catch(()=>null);await turnT;if(dead)return;
   await new Promise(r=>{let seen=false;const step=(n,meta)=>{const f=Math.min(g.path.length-1,Math.round(meta.mediaTime*M.fps)),q=g.path[f];if(!seen){seen=true;film.classList.add('on')}pin(q[0],q[1],q[2]);if(!film.ended&&!dead)film.requestVideoFrameCallback(step)};if(film.requestVideoFrameCallback)film.requestVideoFrameCallback(step);else film.classList.add('on');film.onended=r;film.onerror=r;film.play().catch(r)});if(dead)return;
   const t=await Promise.race([pic,wait(4000)])||await load(to,1024).catch(()=>null);if(dead)return;yaw=end[2];pitch=-3;fov=filmFov();if(t)show(t,false);draw();await frame1();await frame1();film.classList.remove('on');el.classList.remove('going');await arrive(to)}
+ // no film: look at the way on, lean into it, and the next room fades in seen from the same side
+ async function step(g,to){const a=g.path[0][2],end=g.path.at(-1)[2],pic=load(to,1024);pic.catch(()=>{});await swing(a,-3,restFov(),Math.max(350,Math.min(1100,Math.abs(near(yaw,a))*8)));if(dead)return;swing(a,-3,restFov()*.86,650);const t=await pic.catch(()=>null);await wait(330);if(dead)return;el.classList.remove('going');if(!t){busy=false;return say('That room did not load. Please try again.',4000)}
+  ease_=null;yaw=end;pitch=-3;fov=restFov()*1.08;show(t,true);await arrive(to)}
  async function jump(i){if(busy||i===here)return;busy=true;const s=M.stops[i],t=await load(i,1024).catch(()=>null);if(dead)return;if(t){yaw=s.look;pitch=-3;fov=restFov();show(t,true)}await arrive(i)}
  const stop=()=>{tour=false;tourB.textContent='Show me round'};
  async function guide(){tour=true;tourB.textContent='Stop';if(!M.legs[here])await jump(0);while(tour&&!dead){for(let k=0;k<22&&tour;k++){yaw+=0;await wait(90)}if(tour)await on();if(here===0)break}stop()}

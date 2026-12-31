@@ -41,7 +41,7 @@ export function liveTower(canvas: HTMLCanvasElement, stage: HTMLElement, base: s
     return { p, u: (n: string) => (at[n] ??= g.getUniformLocation(p, n)) };
   };
   const tower = program(TOWER), place = program(PLACE), touch = matchMedia('(pointer: coarse)').matches;
-  const need = Math.max(innerWidth, (innerHeight * 16) / 9) * devicePixelRatio, px = need > 4300 && !touch ? 5120 : need > 2700 ? 3840 : 2560;
+  const need = Math.max(innerWidth, (innerHeight * 16) / 9) * devicePixelRatio, px = Math.min(screen.width, screen.height) < 600 ? 2560 : need > 4300 && !touch ? 5120 : need > 2700 ? 3840 : 2560;
   const texture = (put: () => void) => {
     const t = g.createTexture()!; g.activeTexture(g.TEXTURE7); g.bindTexture(g.TEXTURE_2D, t); put();
     for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.MIRRORED_REPEAT);

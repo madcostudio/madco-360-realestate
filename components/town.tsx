@@ -46,8 +46,8 @@ export function Opening({ plan }: { plan: string }) {
     const alive = async (i: number) => { const l = live.current; if (!l) return; try { if ((await l.show(V[i].id, parseFloat(V[i].at) / 100)) && !dead && now === i && !busy) { S[i].view.append(canvas); l.run(seen); } else l.run(false); } catch { /* the still picture stays */ } };
     const run = (e: HTMLElement, f: Keyframe[], ms: number, easing: string) => e.animate(f, { duration: ms, easing, fill: 'forwards' });
     // down through the clouds, the tower goes up, the camera curves round it. The view under it is the same picture, so a tap can leave it at any time
-    const drop = el.querySelector('video')!, size = innerWidth / innerHeight < 0.85 ? 'tall' : need > 2800 && !matchMedia('(pointer: coarse)').matches ? 'big' : 'wide';
-    let landed = false, slow = 0;
+    const drop = el.querySelector('video')!, size = innerWidth / innerHeight < 0.85 ? 'tall' : need > 2800 && !matchMedia('(pointer: coarse)').matches && drop.canPlayType('video/mp4; codecs="hvc1.1.6.L156.B0"') ? 'big' : 'wide';
+    let landed = false, slow = 0, asked = false;
     const land = () => { if (landed) return; landed = true; clearTimeout(slow); if (now === 0 && !busy) alive(0).then(() => requestAnimationFrame(() => drop.remove())); else drop.remove(); };
     const go = async (i: number) => {
       if (i === now && !busy) { setFloor(null); return; }
@@ -87,12 +87,15 @@ export function Opening({ plan }: { plan: string }) {
     if (calm) land();
     else {
       drop.poster = `/town/drop-${size}.jpg`; drop.src = `/town/drop-${size}.mp4`;
-      drop.onended = land; drop.onerror = land;
+      drop.onended = land; drop.onerror = () => { if (size === 'big' && !drop.src.includes('wide')) { drop.src = '/town/drop-wide.mp4'; drop.play().catch(() => {}); } else land(); };
       slow = window.setTimeout(land, 5000); // a slow line gets the picture instead
       drop.onplaying = () => clearTimeout(slow);
       drop.play().catch((e) => { if (e.name === 'NotAllowedError') land(); });
     }
-    (async () => { await S[0].ready(); if (dead) return; await S[0].sharp(); for (const s of S.slice(1)) { if (dead) return; await s.ready(); await wait(60); } })();
+    (async () => { await S[0].ready(); if (dead) return; if (!live.current) await S[0].sharp(); })();
+    // the other four views load once someone moves or touches here, so a quick look stays light
+    const more = async () => { for (const s of S.slice(1)) { if (dead) return; await s.ready(); await wait(60); } };
+    for (const n of ['pointermove', 'pointerdown', 'focusin']) box.current!.addEventListener(n, () => { if (!asked) { asked = true; more(); } }, { passive: true });
     live.current?.load('home').catch(() => {});
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (landed && !busy) live.current?.run(seen); if (!landed) { if (seen) drop.play().catch(() => {}); else drop.pause(); } });
     io.observe(box.current!);
