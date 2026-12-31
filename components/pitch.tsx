@@ -57,19 +57,9 @@ export function walkHome(id: Project['id'], plan: string, back?: Element | null)
     .catch(() => { if (!gone) { o.el.textContent = 'This walk could not open here. Please try again on a good connection.'; setTimeout(leave, 4000); } });
 }
 
-/** The live tower: a still of it, and the door in. */
-export function Tower() {
-  return (
-    <>
-      <picture><source media="(max-aspect-ratio: 85/100)" srcSet="/town/flat-tall.webp" /><img className="fill" src="/town/flat-2560.webp" srcSet="/town/flat-1920.webp 1920w, /town/flat-3840.webp 3840w" sizes="100vw" alt="A lit living room behind an open balcony, high above palms and the sea" loading="lazy" /></picture>
-      <div className="title">
-        <h2>Pick any floor. Step into any flat.</h2>
-        <p>Open the live model. Turn the tower, choose a flat, walk its rooms and move the sun. It is drawn more simply than this picture, so it runs on a phone.</p>
-        <button type="button" className="go red" onClick={(e) => openTower(e.currentTarget)}>Open the tower</button>
-        <p className="note">Concept demo. Nothing here is for sale.</p>
-      </div>
-    </>
-  );
+/** The balcony picture behind the phone section. */
+export function Balcony() {
+  return <picture><source media="(max-aspect-ratio: 85/100)" srcSet="/town/flat-tall.webp" /><img src="/town/flat-2560.webp" srcSet="/town/flat-1920.webp 1920w, /town/flat-2560.webp 2560w, /town/flat-3840.webp 3840w, /town/flat-5120.webp 5120w" sizes="max(100vw, 178vh)" alt="A lit living room behind an open balcony, high above palms and the sea" loading="lazy" /></picture>;
 }
 
 type Cell = { id: string; no: number; b: number[] };
@@ -123,7 +113,7 @@ export function Villas({ plan }: { plan: string }) {
   const at = (e: React.MouseEvent, tap: boolean) => { const b = e.currentTarget.getBoundingClientRect(); return hot.current(e.clientX - b.left, e.clientY - b.top, tap); };
   return (
     <div ref={box}>
-      <img className="fill" src="/villas/dusk-2560.webp" srcSet="/villas/dusk-1920.webp 1920w, /villas/dusk-2560.webp 2560w, /villas/dusk-3840.webp 3840w" sizes="max(100vw, 178vh)" alt="Twenty-two villas in a walled layout at dusk, with a clubhouse and a pool in the middle" loading="lazy" />
+      <img className="fill" src="/villas/dusk-2560.webp" srcSet="/villas/dusk-1920.webp 1920w, /villas/dusk-2560.webp 2560w, /villas/dusk-3840.webp 3840w, /villas/dusk-5120.webp 5120w" sizes="max(100vw, 178vh)" alt="Twenty-two villas in a walled layout at dusk, with a clubhouse and a pool in the middle" loading="lazy" />
       <canvas ref={top} className="marks" aria-hidden="true" onClick={(e) => at(e, true)} onPointerMove={(e) => { if (e.pointerType === 'mouse') e.currentTarget.style.cursor = at(e, false) ? 'pointer' : 'default'; }} />
       {chosen && (
         <div className="card" aria-live="polite">
