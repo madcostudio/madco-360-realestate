@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PROJECTS, type Project, ready } from '@/lib/work';
 
 /** Loads a heavy section only when the reader is close, and in a pause between scrolls, so the film never has to share. */
-function whenNear(el: Element, run: () => void) {
+export function whenNear(el: Element, run: () => void) {
   let quiet = 0, late = 0, done = false;
   const stop = () => { done = true; io.disconnect(); clearTimeout(quiet); clearTimeout(late); removeEventListener('scroll', wait); };
   const go = () => { if (!done) { stop(); run(); } };
@@ -107,7 +107,7 @@ export function Villas({ plan }: { plan: string }) {
         </div>
       )}
       <div className="title">
-        <h2>Or choose a villa</h2>
+        <h2>Or choose <em>a villa</em></h2>
         <p className="note">{NOTE}</p>
       </div>
     </div>
