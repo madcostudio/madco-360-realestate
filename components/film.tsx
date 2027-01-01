@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { type Scene, scrollFilm } from '@/lib/scroll-film';
+import { roll } from '@/lib/roll';
 import { walkHome } from './pitch';
 
 // at: what must stay in view on a narrow screen. aim: where the camera flies to, the place the next scene lives. Both as parts of the picture (build/film.py uses the same `at`).
@@ -34,13 +35,13 @@ export function Film({ plan }: { plan: string }) {
     };
     start(false);
     // First the drone film: clouds, the bare mud, the tower going up. Its last picture is the first picture of the scroll film.
-    const v = intro.current!, land = () => { if (!opening) return; opening = false; clearTimeout(late); v.pause(); v.classList.add('gone'); setSky(false); };
-    let late = 0;
+    const v = intro.current!, land = () => { if (!opening) return; opening = false; stop(); v.pause(); setSky(false); };
+    let stop = () => {}, missed = false; // missed: the phone did not let it start by itself, so the Play button shows it first
+    const open = () => { opening = true; setSky(true); v.classList.remove('gone'); stop = roll(v, () => opening, () => { missed = v.currentTime === 0; land(); }); };
     if (scrollY < 40 && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      opening = true; const tall = innerWidth / innerHeight < 0.8, big = !tall && innerWidth * devicePixelRatio > 2000 && v.canPlayType('video/mp4; codecs="hvc1.1.6.L156.B0"');
-      v.onended = land; v.onerror = () => { if (v.src.includes('big')) { v.src = '/town/rise-wide.mp4'; v.play().catch(land); } else land(); };
-      v.onplaying = () => clearTimeout(late); late = window.setTimeout(land, 9000); // too slow a line: go on without it
-      v.src = `/town/rise-${tall ? 'tall' : big ? 'big' : 'wide'}.mp4`; v.play().catch((e) => { if (e.name === 'NotAllowedError') land(); });
+      const tall = innerWidth / innerHeight < 0.8, big = !tall && innerWidth * devicePixelRatio > 2000 && v.canPlayType('video/mp4; codecs="hvc1.1.6.L156.B0"');
+      v.onended = land; v.onerror = () => { if (v.src.includes('big')) { v.src = '/town/rise-wide.mp4'; } else land(); };
+      v.src = `/town/rise-${tall ? 'tall' : big ? 'big' : 'wide'}.mp4`; open();
     } else { v.classList.add('gone'); setSky(false); }
     const room = () => el.offsetHeight - 2 * innerHeight, where = () => (Math.min(1, Math.max(0, -el.getBoundingClientRect().top / room())) * LONG), to = (p: number) => el.offsetTop + (p / LONG) * room();
     const halt = () => { if (rolling) { rolling = 0; setPlaying(false); } };
@@ -48,7 +49,8 @@ export function Film({ plan }: { plan: string }) {
       raf = seen ? requestAnimationFrame(frame) : 0; const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (rolling) { rolling = Math.min(LONG, rolling + dt * (LONG / 29)); scrollTo({ top: to(rolling), behavior: 'instant' }); if (rolling >= LONG) halt(); }
       const goal = where(); if (opening && goal > 0.02) land(); pos = pos < 0 ? goal : pos + (goal - pos) * (1 - Math.exp(-dt * 8)); if (Math.abs(goal - pos) < 0.0004) pos = goal;
-      if (!film) return;
+      if (!film || (opening && !(v.duration && v.buffered.length && v.buffered.end(v.buffered.length - 1) > v.duration - 0.5))) return; // the video gets the whole line first, then the pictures
+      if (!opening && film.first()) v.classList.add('gone'); // its last picture stays until the next one is there
       const i = film.draw(opening ? 0 : pos, now), t = (pos - film.from[i]) / S[i].len; st.classList.toggle('live', film.first());
       setHere(i); bar.current!.style.transform = `scaleX(${pos / LONG})`;
       const on = i === 0 ? t < 0.5 : i === S.length - 1 ? t > 0.3 : S[i].id === 'door' ? t > 0.08 && t < 0.42 : t > 0.14 && t < 0.72; setSay(on ? i : -1);
@@ -58,8 +60,8 @@ export function Film({ plan }: { plan: string }) {
     const key = (e: KeyboardEvent) => { if (e.key !== 'Tab' && e.key !== 'Shift') halt(); }, touchy = (e: Event) => { if (!(e.target as Element).closest?.('.play')) halt(); };
     addEventListener('pointermove', look, { passive: true }); addEventListener('wheel', halt, { passive: true }); addEventListener('pointerdown', touchy, { passive: true }); addEventListener('keydown', key);
     jump.current = (i) => { halt(); land(); scrollTo({ top: to(film.from[i] + (i ? S[i].len * 0.36 : 0)), behavior: 'instant' }); };
-    play.current = () => { if (opening) return land(); if (rolling) return halt(); rolling = where() > LONG - 0.3 ? 0.001 : Math.max(0.001, where()); setPlaying(true); };
-    return () => { quiet = true; clearTimeout(late); v.onended = v.onerror = v.onplaying = null; cancelAnimationFrame(raf); io.disconnect(); film?.stop(); canvas.remove(); removeEventListener('pointermove', look); removeEventListener('wheel', halt); removeEventListener('pointerdown', touchy); removeEventListener('keydown', key); };
+    play.current = () => { if (opening) return land(); if (rolling) return halt(); if (missed && scrollY < 40) { missed = false; return open(); } rolling = where() > LONG - 0.3 ? 0.001 : Math.max(0.001, where()); setPlaying(true); };
+    return () => { quiet = true; stop(); v.onended = v.onerror = null; cancelAnimationFrame(raf); io.disconnect(); film?.stop(); canvas.remove(); removeEventListener('pointermove', look); removeEventListener('wheel', halt); removeEventListener('pointerdown', touchy); removeEventListener('keydown', key); };
   }, []);
 
   return (
