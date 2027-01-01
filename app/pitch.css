@@ -6,7 +6,7 @@ html:has(.pitch){scroll-behavior:smooth;background:#10151c}html:has(.pitch) body
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 
 /* the film you scroll (components/film.tsx) */
-.film{position:relative;background:#0c1220}.stage{position:sticky;top:0;height:100lvh;overflow:hidden;background:#0c1220;color:#fff}.stage canvas,.stage picture{position:absolute;inset:0;width:100%;height:100%}.pitch .stage picture img{width:100%;height:100%;object-fit:cover;object-position:61% 50%}.stage picture{transition:opacity .4s}.stage.live picture{opacity:0}
+.film{position:relative;background:#0c1220}.stage{position:sticky;top:0;height:100lvh;overflow:hidden;background:#0c1220;color:#fff}.stage canvas,.stage picture{position:absolute;inset:0;width:100%;height:100%}.pitch .stage picture img{width:100%;height:100%;object-fit:cover;object-position:61% 50%}.stage picture{transition:opacity .4s}.stage.live picture{opacity:0}.pitch .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:61% 50%;transition:opacity .7s}.stage video.gone{opacity:0;pointer-events:none}
 .veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0b1220b3,#0b122000 40%),linear-gradient(#0b122080,#0b122000 18%)}
 .ui{position:absolute;inset:0 0 auto;height:100svh;pointer-events:none}.ui :is(a,button){pointer-events:auto}
 .pitch .brand{position:absolute;left:var(--pad);top:calc(18px + env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;font-weight:600;font-size:16px;text-decoration:none}

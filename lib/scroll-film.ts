@@ -78,7 +78,7 @@ export function scrollFilm(canvas: HTMLCanvasElement, S: Scene[], base: string, 
       aim = [(h[0] + h[2]) / 2, (h[1] + h[3]) / 2]; z = Math.exp(Math.log(far) * Math.pow(u, 2.1)) * (1 + 0.05 * (1 - Math.pow(1 - y, 3))); go = ease(u * 1.6); par = 0; blur = 0.2 * (1 - y) * (1 - y);
     } else {
       const x = end ? 0 : clamp((d + 0.3) / 0.36), y = i === 0 || i === door + 1 ? 1 : clamp((pos - from[i] + 0.12) / 0.42), k = clamp(t);
-      z = (1.04 + (i === 0 ? 0.1 : 0.07) * k + (i === door + 1 ? 0 : 0.05 * (1 - Math.pow(1 - y, 3)))) * (1 + 0.85 * Math.pow(x, 2.6)); go = end ? 0 : ease(k * 0.55 + x * 0.6); par = (0.06 + 0.17 * k) * soft + 0.5 * soft * Math.pow(x, 2.2); blur = 0.34 * x * x + 0.2 * (1 - y) * (1 - y);
+      z = ((i === 0 ? 1 : 1.04) + (i === 0 ? 0.1 : 0.07) * k + (i === door + 1 ? 0 : 0.05 * (1 - Math.pow(1 - y, 3)))) * (1 + 0.85 * Math.pow(x, 2.6)); go = end ? 0 : ease(k * 0.55 + x * 0.6); par = (0.06 + 0.17 * k) * soft + 0.5 * soft * Math.pow(x, 2.2); blur = 0.34 * x * x + 0.2 * (1 - y) * (1 - y);
     }
     if (calm) { z = 1.02; go = 0; blur = 0; par = 0; }
     const w = W / z, h = H / z, mid = tall ? 0.5 : s.at, X = mid + (aim[0] - mid) * go, Y = 0.5 + (aim[1] - 0.5) * go, k = i === 0 ? 0.05 : 0.026 * soft;
@@ -108,7 +108,7 @@ export function scrollFilm(canvas: HTMLCanvasElement, S: Scene[], base: string, 
     const dt = now - last; last = now; for (const k of [0, 1]) lean[k] += (want[k] - lean[k]) * Math.min(1, dt / 180);
     const spot = [pos.toFixed(4), lean[0].toFixed(2), lean[1].toFixed(2)].join(); if (spot !== was) { was = spot; moved = now; }
     const rest = now - moved > 220; // standing still: draw once at full sharpness
-    const cssW = canvas.clientWidth, cssH = canvas.clientHeight, dpr = Math.min(devicePixelRatio, Math.sqrt((g ? (touch ? 3e6 : 9e6) : rest ? 6e6 : 7e5) / (cssW * cssH))) * (rest ? 1 : res), W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
+    const cssW = canvas.clientWidth, cssH = canvas.clientHeight, dpr = Math.min(devicePixelRatio, Math.sqrt((g ? (touch ? 3e6 : 9e6) : rest ? 6e6 : 1e6) / (cssW * cssH))) * (rest ? 1 : res), W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
     const key = [pos.toFixed(4), lean[0].toFixed(2), lean[1].toFixed(2), W, H, fresh].join(); if (key === drawn) { slow = 0; return i; } drawn = key;
     if (dt < 100) { slow = dt > 22 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 12 && res > 0.45) { res *= 0.8; slow = 0; } }
     // near a join both pictures are there
@@ -121,7 +121,7 @@ export function scrollFilm(canvas: HTMLCanvasElement, S: Scene[], base: string, 
     if (!g) { if (opening) flatDoor(VA, VB, turn, W, H); else { flat(a, VA, 1, W, H); if (m > 0) flat(b, VB, m, W, H); } return i; }
     g.viewport(0, 0, W, H); const A = pics.get(a)!, B = pics.get(b >= 0 ? b : a)!; [A.tex!, A.z!, B.tex!, B.z!].forEach((x, k) => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, x); });
     g.uniform4fv(un('va'), VA.v); g.uniform4fv(un('pa'), VA.p); g.uniform4fv(un('la'), VA.l); g.uniform4fv(un('vb'), VB.v); g.uniform4fv(un('pb'), VB.p); g.uniform4fv(un('lb'), VB.l);
-    g.uniform1f(un('mixed'), opening ? 0 : m); g.uniform1f(un('door'), turn); g.uniform4fv(un('hole'), hole(door)); g.uniform1f(un('asp'), tall ? CROP : 1.5); g.drawArrays(g.TRIANGLES, 0, 3);
+    g.uniform1f(un('mixed'), opening ? 0 : m); g.uniform1f(un('door'), turn); if (door >= 0) g.uniform4fv(un('hole'), hole(door)); g.uniform1f(un('asp'), tall ? CROP : 1.5); g.drawArrays(g.TRIANGLES, 0, 3);
     return i;
   };
   return {
