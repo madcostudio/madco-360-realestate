@@ -6,7 +6,7 @@ import { walkHome } from './pitch';
 
 // at: what must stay in view on a narrow screen. aim: where the camera flies to, the place the next scene lives. Both as parts of the picture (build/film.py uses the same `at`).
 const S: (Scene & { name: string; a: string; b: string; c: string })[] = [
-  { id: 'home', name: 'Tower', at: 0.61, aim: [0.62, 0.83], len: 1.1, a: 'Kadalu', b: 'Heights', c: 'Homes by the sea' },
+  { id: 'home', name: 'Tower', at: 0.61, aim: [0.62, 0.83], len: 1.1, a: 'Your next', b: 'tower', c: 'Seen before it is built' },
   { id: 'gate', name: 'Gate', at: 0.55, aim: [0.52, 0.66], len: 1, a: 'Come in', b: 'from the road', c: 'Past the palms, up the drive' },
   { id: 'garden', name: 'Garden', at: 0.74, aim: [0.8, 0.56], len: 1, a: 'A garden', b: 'before the door', c: 'Lawns, a slow path and lamps at dusk' },
   { id: 'lobby', name: 'Lobby', at: 0.5, aim: [0.5, 0.53], len: 1, a: 'A lobby', b: 'two floors tall', c: 'Stone, timber and soft light' },
