@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { type Scene, scrollFilm } from '@/lib/scroll-film';
-import { roll } from '@/lib/roll';
+import { phoneFilm, roll } from '@/lib/roll';
 import { walkHome } from './pitch';
 
 // at: what must stay in view on a narrow screen. aim: where the camera flies to, the place the next scene lives. Both as parts of the picture (build/film.py uses the same `at`).
@@ -40,8 +40,9 @@ export function Film({ plan }: { plan: string }) {
     const open = () => { opening = true; setSky(true); v.classList.remove('gone'); stop = roll(v, () => opening, () => { missed = v.currentTime === 0; land(); }); };
     if (scrollY < 40 && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const tall = innerWidth / innerHeight < 0.8, big = !tall && innerWidth * devicePixelRatio > 2000 && v.canPlayType('video/mp4; codecs="hvc1.1.6.L156.B0"');
-      v.onended = land; v.onerror = () => { if (v.src.includes('big')) { v.src = '/town/rise-wide.mp4'; } else land(); };
-      v.src = `/town/rise-${tall ? 'tall' : big ? 'big' : 'wide'}.mp4`; open();
+      v.onended = land; v.onerror = () => { if (/big|tall/.test(v.src)) { v.src = v.src.replace('big', 'wide').replace('tall', 'lite'); } else land(); };
+      opening = true;
+      (async () => { const k = tall ? await phoneFilm() : big ? 'big' : 'wide'; if (quiet || !opening) return; v.src = `/town/rise-${k}.mp4`; open(); })();
     } else { v.classList.add('gone'); setSky(false); }
     const room = () => el.offsetHeight - 2 * innerHeight, where = () => (Math.min(1, Math.max(0, -el.getBoundingClientRect().top / room())) * LONG), to = (p: number) => el.offsetTop + (p / LONG) * room();
     const halt = () => { if (rolling) { rolling = 0; setPlaying(false); } };
